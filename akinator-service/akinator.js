@@ -50,6 +50,29 @@ const AKINATOR_UA =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
     "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+/*
+ * Akinator sits behind Cloudflare bot management that blocks the relay's
+ * datacenter egress on the normal `<lang>.akinator.com` host (2026-12-03:
+ * every request returned 403 "Just a moment"). Akinator's own front server at
+ * `au.akinator.com` is *not* behind Cloudflare and serves any language when the
+ * request carries that language's Host header + SNI is still au, so the relay
+ * can route through it as a fallback.
+ *
+ *   AKINATOR_TRANSPORT=auto   direct first, fall back to the front (default)
+ *   AKINATOR_TRANSPORT=front  always use the front (fastest when direct is blocked)
+ *   AKINATOR_TRANSPORT=direct old behaviour only
+ *   AKINATOR_FRONT_URL=...    another Akinator front host, no trailing slash
+ *
+ * `auto` remembers a successful front for the process lifetime, so a blocked
+ * direct path costs one failed request per process, not per game.
+ */
+const AKINATOR_FRONT_URL = String(process.env.AKINATOR_FRONT_URL || "https://au.akinator.com").replace(/\/+$/, "");
+const AKINATOR_TRANSPORT = (function () {
+    const mode = String(process.env.AKINATOR_TRANSPORT || "auto").toLowerCase();
+    return mode === "front" || mode === "direct" ? mode : "auto";
+})();
+let preferFront = AKINATOR_TRANSPORT === "front";
+
 // theme suffix in the region id -> Akinator `sid`
 const AKINATOR_THEMES = { objects: 2, animals: 14 };
 
@@ -159,22 +182,39 @@ function parseAnswerLabels(html) {
     return answers;
 }
 
-async function akinatorRequest(baseUrl, path, params, refererPath) {
+function hostOf(url) {
+    try {
+        return new URL(url).hostname;
+    } catch (e) {
+        return "";
+    }
+}
+
+function transportHeaders(baseUrl, hostHeader, refererPath) {
+    const headers = {
+        "user-agent": AKINATOR_UA,
+        "accept-language": "en-US,en;q=0.9",
+        "content-type": "application/x-www-form-urlencoded",
+        "accept": "application/json, text/javascript, */*; q=0.01",
+        "x-requested-with": "XMLHttpRequest",
+        // The game page and its API expect the language host, not the front
+        // host that carries the request. Browsers send Host/Origin/Referer for
+        // en.akinator.com even when the TCP connection is to au.akinator.com.
+        "origin": baseUrl,
+        "referer": baseUrl + (refererPath || "/game")
+    };
+    if (hostHeader) headers.host = hostHeader;
+    return headers;
+}
+
+async function requestTransport(url, baseUrl, path, params, refererPath) {
     const { gotScraping } = await loadGotScraping();
     let res;
     try {
         res = await gotScraping({
-            url: baseUrl + path,
+            url: url + path,
             method: "POST",
-            headers: {
-                "user-agent": AKINATOR_UA,
-                "accept-language": "en-US,en;q=0.9",
-                "content-type": "application/x-www-form-urlencoded",
-                "accept": "application/json, text/javascript, */*; q=0.01",
-                "x-requested-with": "XMLHttpRequest",
-                "origin": baseUrl,
-                "referer": baseUrl + (refererPath || "/game")
-            },
+            headers: transportHeaders(baseUrl, hostOf(baseUrl), refererPath),
             body: buildForm(params),
             timeout: { request: 9000 },
             retry: { limit: 1 },
@@ -192,6 +232,59 @@ async function akinatorRequest(baseUrl, path, params, refererPath) {
         throw new AkinatorError("upstream_error", "Akinator returned HTTP " + res.statusCode, 502);
     }
     return res.body || "";
+}
+
+/**
+ * One Akinator request, with a transport fallback.
+ *
+ * Direct is the normal `<lang>.akinator.com` request. Front sends the same
+ * form/headers to AKINATOR_FRONT_URL but keeps the language host in the Host,
+ * Origin and Referer headers; the front server routes it to the right language
+ * backend without Cloudflare in front.
+ */
+async function akinatorRequest(baseUrl, path, params, refererPath) {
+    const direct = { name: "direct", url: baseUrl };
+    const front = { name: "front", url: AKINATOR_FRONT_URL };
+
+    let order;
+    if (AKINATOR_TRANSPORT === "direct") {
+        order = [direct];
+    } else if (AKINATOR_TRANSPORT === "front") {
+        order = [front];
+    } else if (preferFront) {
+        order = [front, direct];
+    } else {
+        order = [direct, front];
+    }
+
+    let lastError = null;
+    for (let i = 0; i < order.length; i++) {
+        const transport = order[i];
+        try {
+            const body = await requestTransport(transport.url, baseUrl, path, params, refererPath);
+            if (transport.name === "front" && !preferFront) {
+                preferFront = true;
+                console.warn("[AKINATOR] direct transport blocked; using front " + AKINATOR_FRONT_URL);
+            }
+            return body;
+        } catch (e) {
+            lastError = e;
+            // Only auto mode falls through. Forced transports must surface the
+            // real upstream error so a misconfigured front is obvious.
+            if (AKINATOR_TRANSPORT !== "auto") break;
+            if (transport.name === "front") break;
+        }
+    }
+
+    throw lastError || new AkinatorError("upstream_blocked", "Akinator is blocking the relay", 502);
+}
+
+function transportStatus() {
+    return {
+        mode: AKINATOR_TRANSPORT,
+        frontUrl: AKINATOR_FRONT_URL,
+        preferFront: preferFront
+    };
 }
 
 function parseAction(body, fallback) {
@@ -428,5 +521,6 @@ module.exports = {
     parseAction,
     parseRegion,
     regionInfo,
-    buildForm
+    buildForm,
+    transportStatus
 };

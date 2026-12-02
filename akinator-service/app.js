@@ -8,7 +8,7 @@
  */
 
 const express = require("express");
-const { akinatorHandler } = require("./akinator");
+const { akinatorHandler, transportStatus } = require("./akinator");
 
 const app = express();
 
@@ -22,7 +22,7 @@ app.use(express.json({ limit: "16kb" }));
 
 // Uptime / health check: never calls Akinator, so a monitor can poll it.
 app.get("/healthz", function (req, res) {
-    res.status(200).json({ ok: true });
+    res.status(200).json(Object.assign({ ok: true }, transportStatus()));
 });
 
 // The old Firebase function lived at one URL, so the root path is canonical.

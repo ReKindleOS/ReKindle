@@ -93,11 +93,50 @@ Then:
    `firebase-functions/index.js` and `got-scraping` from its `package.json`,
    and update `docs/agent/integrations.md`.
 
+## Transport configuration (2026-12-03)
+
+Cloudflare blocks this relay's datacenter egress on the normal
+`<lang>.akinator.com` host (every request returned `upstream_blocked` on
+2026-12-03, while the same code worked from a residential IP). Akinator's own
+front server at `au.akinator.com` is not behind Cloudflare and serves every
+language when the request keeps the language host in `Host`/`Origin`/`Referer`,
+so `akinator.js` can route through it.
+
+| Env var | Default | Meaning |
+| :--- | :--- | :--- |
+| `AKINATOR_TRANSPORT` | `auto` | `auto`: direct first, fall back to the front and remember it. `front`: always use the front (best when direct is blocked). `direct`: old behaviour only. |
+| `AKINATOR_FRONT_URL` | `https://au.akinator.com` | Akinator front host used for the fallback, no trailing slash. |
+
+Northflank → service → **Environment**:
+
+```
+AKINATOR_TRANSPORT=front
+AKINATOR_FRONT_URL=https://au.akinator.com
+```
+
+Then rebuild/redeploy the service. `GET /healthz` now reports
+`{ok:true, mode:"front", frontUrl:"…", preferFront:true}` (it still does not
+call Akinator). Start one game and check the service logs: `auto` logs
+`direct transport blocked; using front …` once per process.
+
+`force front` is fastest when every player's language is served by the front.
+`uk` and `vn` are **not** served by `au.akinator.com` (the front redirects to
+the Cloudflare host), so use `AKINATOR_TRANSPORT=auto` if those languages must
+work and direct is expected to succeed for them, or point
+`AKINATOR_FRONT_URL` at a front that carries them.
+
+If Akinator retires that front host, set `AKINATOR_FRONT_URL` to another
+Akinator front server (for example `https://srv1.akinator.com`, which serves
+English/French) or move the relay to an egress Akinator accepts and use
+`AKINATOR_TRANSPORT=direct`. Do not hard-code the IP: the Host/SNI pair is what
+selects the language.
+
 ## Behaviour
 
 * `POST /` (or `/akinator`) with JSON `{action: start|answer|back|continue}` —
    same contract as the old Firebase function.
 * `OPTIONS` is answered with the CORS allowlist and `Access-Control-Max-Age`.
-* `GET /healthz` returns `{ok:true}` without calling Akinator.
+* `GET /healthz` returns `{ok:true, mode, frontUrl, preferFront}` without calling
+   Akinator.
 * Per-IP token bucket (120 burst, 2 req/s refill) as a cheap abuse guard.
 * Upstream requests time out after 9 s; the client allows 20–25 s.
