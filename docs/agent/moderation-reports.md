@@ -355,3 +355,27 @@ rules allow writes only from `ukiyo@rekindle.ink` or the social service account,
 ordinary rejection failed inside the `catch` and `/automod_log` stayed empty. It now uses
 `getCachedAccessToken(env)` (service account), which also makes the threshold-suppression
 log line useful for tuning.
+
+## OpenAI moderation unavailable / region-blocked (2026-12-03)
+
+`moderateContent()` used to throw a raw `OpenAI moderation API error (403): …`; the Worker's
+outer catch returned it as a generic 500, which reached KindleChat as the transport-ish
+"chat unavailable" path. The user-visible cause was indistinguishable from a network outage.
+
+Now:
+
+* A 403/451 whose OpenAI code/message mentions `unsupported_country_region_territory`,
+  country, region or territory throws an Error with `code = "moderation_region_blocked"` and
+  `status = 503`.
+* Every other OpenAI failure (429 after its retry, 5xx, bad key) throws
+  `code = "moderation_unavailable"`.
+* The Worker's outer catch maps both to **JSON** 503 responses with a user-safe message
+  (never the upstream body) and a stable `code`. KindleChat shows the message directly:
+  region-blocked explicitly says this is a service limitation, not the account or device.
+* `readWorkerJson()` treats non-JSON 5xx as a transport outage; JSON 503s are passed through
+  and displayed, which is why the code must stay JSON.
+
+Do not "fall back to allowing posts" when OpenAI is unavailable — link/promo/bad-word checks
+are local, but sexual/hate/threat moderation would be lost. The correct behaviour is a clear,
+retryable service-limitation message. All social types (chat, topic comment, neighbourhood,
+DMs, reports) share this outer handler.

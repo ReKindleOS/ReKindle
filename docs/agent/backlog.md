@@ -665,6 +665,22 @@ and login; `defer` on every analytics tag and the Google API loader; `scripts/te
    A real Kindle (and a Kobo) number for first paint and repeat navigation would tell us whether to
    keep going down this list at all.
 
+## 2026-12-03 · Browser XSS and search failure handling
+
+`browser.html` rendered external data with `innerHTML`: DuckDuckGo result titles/snippets
+(`renderSearchResults`) and Readability's `article.content` from any page the user opened.
+Readability strips scripts but not event handlers such as `<img onerror>`, so a malicious
+article could run script on `rekindle.ink`. The page now loads `js/safe-html.js?v=1`, builds
+search rows/headings/history with `textContent` + DOM nodes, and passes article content
+through `rekindleSetSafeHtml`; if the sanitiser is missing it falls back to plain text, never
+`innerHTML`.
+
+`workers/rekindle-reader/worker.js` now retries DuckDuckGo's HTML search with a plain GET
+when the POST returns HTTP 200 but no `.result` nodes (bot page), and returns
+`503 {error, code:"search_unavailable"}` instead of an empty result list when it still cannot
+tell a real "no results" page from a challenge. The Browser shows "Search is unavailable right
+now" rather than "No results found".
+
 ## 2026-12-03 · GitHub issues + Suggestions triage
 
 | Source | Status | Notes |

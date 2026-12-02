@@ -538,6 +538,20 @@
             color: white;
         }
 
+        .vote-badge.downvoted {
+            background: black;
+            color: white;
+        }
+
+        .vote-actions {
+            display: flex;
+            align-items: center;
+        }
+
+        .vote-actions > * + * {
+            margin-left: 4px;
+        }
+
         /* STATUS BADGE */
         .status-badge {
             background: #999;
@@ -834,9 +848,14 @@
                     <div class="sugg-meta" id="detail-meta">by Author</div>
                     <p id="detail-desc" style="white-space: pre-wrap; line-height: 1.5;"></p>
 
-                    <button id="detail-vote-btn" class="vote-btn" onclick="toggleVote()">
+                    <button id="detail-vote-btn" class="vote-btn" onclick="toggleVote(null, 'up')">
                         <span data-i18n="suggestions.btn.upvote">▲ Upvote</span>
                         <span id="detail-vote-count">0</span>
+                    </button>
+                    <button id="detail-downvote-btn" class="vote-btn" onclick="toggleVote(null, 'down')"
+                        style="margin-left:8px;">
+                        <span data-i18n="suggestions.btn.downvote">▼ Downvote</span>
+                        <span id="detail-downvote-count">0</span>
                     </button>
 
                     <div style="margin-top: 20px; display: flex; justify-content: center; flex-wrap: wrap"
@@ -1421,9 +1440,12 @@
                     if (wA !== wB) return wB - wA; // Higher weight first
 
                     if (currentSort === 'popular') {
-                        const votesA = Object.keys(a.upvotes || {}).length;
-                        const votesB = Object.keys(b.upvotes || {}).length;
-                        return votesB - votesA;
+                        const votesA = Object.keys(a.upvotes || {}).length - Object.keys(a.downvotes || {}).length;
+                        const votesB = Object.keys(b.upvotes || {}).length - Object.keys(b.downvotes || {}).length;
+                        if (votesA !== votesB) return votesB - votesA;
+                        const tA = typeof a.createdAt === 'number' ? a.createdAt : 0;
+                        const tB = typeof b.createdAt === 'number' ? b.createdAt : 0;
+                        return tB - tA;
                     } else {
                         const tA = typeof a.createdAt === 'number' ? a.createdAt : 0;
                         const tB = typeof b.createdAt === 'number' ? b.createdAt : 0;
@@ -1478,13 +1500,18 @@
 
                     const id = data.id;
                     const upvotesObj = data.upvotes || {};
+                    const downvotesObj = data.downvotes || {};
                     const upvoteUids = Object.keys(upvotesObj);
+                    const downvoteUids = Object.keys(downvotesObj);
                     const voteCount = upvoteUids.length;
+                    const downvoteCount = downvoteUids.length;
                     const isDone = data.status === 'done';
                     const isProgress = data.status === 'in_progress';
                     const isAuthorPro = !!supporterUsers[data.authorName];
                     // SAFE ACCESS: No optional chaining
                     const hasVoted = currentUser ? !!upvotesObj[currentUser.uid] : false;
+                    const hasDownvoted = currentUser ? !!downvotesObj[currentUser.uid] : false;
+                    const isOwnSuggestion = !!(currentUser && data.authorUid === currentUser.uid);
 
                     const el = document.createElement('div');
                     el.className = 'suggestion-item' + (isDone ? ' done' : '') + (isAuthorPro ? ' supporter' : '');
@@ -1537,6 +1564,7 @@
                     }
 
                     const voteClass = hasVoted ? 'vote-badge voted' : 'vote-badge';
+                    const downvoteClass = hasDownvoted ? 'vote-badge downvoted' : 'vote-badge';
 
                     const crown = isAuthorPro ? CROWN_SVG : '';
 
@@ -1556,9 +1584,10 @@
                             ${statusHtml}
                             <span class="sugg-title">${escapeHtml(censoredTitle)}</span>
                         </div>
-                        <div style="display:flex; align-items:center;">
+                        <div class="vote-actions">
                             ${reportBtnHtml}
-                            <button class="${voteClass}" onclick="event.stopPropagation(); toggleVote('${escapeJsString(id)}')">▲ ${voteCount}</button>
+                            <button class="${voteClass}" title="Upvote" onclick="event.stopPropagation(); toggleVote('${escapeJsString(id)}', 'up')">▲ ${voteCount}</button>
+                            ${isOwnSuggestion ? '' : `<button class="${downvoteClass}" title="Downvote" onclick="event.stopPropagation(); toggleVote('${escapeJsString(id)}', 'down')">▼ ${downvoteCount}</button>`}
                         </div>
                     </div>
                     <div style="font-size:0.9rem; margin-bottom:5px; height: 1.2em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
@@ -1648,7 +1677,11 @@
                     document.getElementById('detail-meta').innerHTML += ` • ${window.t ? window.t('suggestions.label.app', "App") : 'App'}: ${escapeHtml(data.app)}`;
                 }
 
-                updateVoteBtn(data.upvotes || {});
+                updateVoteBtn(data.upvotes || {}, data.downvotes || {});
+                const downBtn = document.getElementById('detail-downvote-btn');
+                if (downBtn) {
+                    downBtn.style.display = (currentUser && data.authorUid === currentUser.uid) ? 'none' : 'inline-flex';
+                }
                 updateAdminControls(data);
                 loadComments(id);
 
@@ -1991,48 +2024,91 @@
             };
 
             // VOTE LOGIC
-            window.updateVoteBtn = function (upvotes) {
+            function voteScore(item) {
+                return Object.keys((item && item.upvotes) || {}).length -
+                    Object.keys((item && item.downvotes) || {}).length;
+            }
+
+            window.updateVoteBtn = function (upvotes, downvotes) {
                 const btn = document.getElementById('detail-vote-btn');
                 const countSpan = document.getElementById('detail-vote-count');
+                const downBtn = document.getElementById('detail-downvote-btn');
+                const downCountSpan = document.getElementById('detail-downvote-count');
                 const upvotesObj = upvotes || {};
-                const upvoteUids = Object.keys(upvotesObj);
-                const count = upvoteUids.length;
+                const downvotesObj = downvotes || {};
+                const count = Object.keys(upvotesObj).length;
+                const downCount = Object.keys(downvotesObj).length;
                 const hasVoted = currentUser ? !!upvotesObj[currentUser.uid] : false;
+                const hasDownvoted = currentUser ? !!downvotesObj[currentUser.uid] : false;
 
-                countSpan.textContent = count;
-                if (hasVoted) {
-                    btn.classList.add('voted');
-                    btn.querySelector('span').textContent = '▼ ' + (window.t ? window.t('suggestions.btn.remove_upvote', "Remove Upvote") : 'Remove Upvote');
-                } else {
-                    btn.classList.remove('voted');
-                    btn.querySelector('span').textContent = '▲ ' + (window.t ? window.t('suggestions.btn.upvote', "▲ Upvote") : 'Upvote');
+                if (countSpan) countSpan.textContent = count;
+                if (btn) {
+                    btn.classList.toggle('voted', hasVoted);
+                    const label = btn.querySelector('span');
+                    if (label) label.textContent = hasVoted
+                        ? '▼ ' + (window.t ? window.t('suggestions.btn.remove_upvote', "Remove Upvote") : 'Remove Upvote')
+                        : '▲ ' + (window.t ? window.t('suggestions.btn.upvote', "Upvote") : 'Upvote');
+                }
+                if (downCountSpan) downCountSpan.textContent = downCount;
+                if (downBtn) {
+                    downBtn.classList.toggle('voted', hasDownvoted);
+                    const label = downBtn.querySelector('span');
+                    if (label) label.textContent = hasDownvoted
+                        ? '▲ ' + (window.t ? window.t('suggestions.btn.remove_downvote', "Remove Downvote") : 'Remove Downvote')
+                        : '▼ ' + (window.t ? window.t('suggestions.btn.downvote', "Downvote") : 'Downvote');
                 }
             };
 
-            window.toggleVote = function (id) {
+            function readVoteCounts(targetId) {
+                return Promise.all([
+                    rtdb.ref('suggestions/' + targetId + '/upvotes').once('value'),
+                    rtdb.ref('suggestions/' + targetId + '/downvotes').once('value')
+                ]).then(function (snaps) {
+                    return {
+                        upvotes: snaps[0].val() || {},
+                        downvotes: snaps[1].val() || {}
+                    };
+                });
+            }
+
+            window.toggleVote = function (id, direction) {
                 const targetId = id || currentSuggestionId;
                 if (!targetId || !currentUser) return;
+                const dir = direction === 'down' ? 'down' : 'up';
+                const base = 'suggestions/' + targetId;
+                const upRef = rtdb.ref(base + '/upvotes/' + currentUser.uid);
+                const downRef = rtdb.ref(base + '/downvotes/' + currentUser.uid);
+                const targetRef = dir === 'down' ? downRef : upRef;
+                const otherRef = dir === 'down' ? upRef : downRef;
 
-                const upvoteRef = rtdb.ref('suggestions/' + targetId + '/upvotes/' + currentUser.uid);
+                // A downvote is for other people's ideas; the rules enforce this
+                // too, but fail fast with a useful message.
+                if (dir === 'down') {
+                    const item = allSuggestions.find(function (s) { return s.id === targetId; });
+                    if (item && item.authorUid === currentUser.uid) {
+                        showMessage('Downvote', "You can't downvote your own suggestion.");
+                        return;
+                    }
+                }
 
-                upvoteRef.once('value').then(function (snap) {
+                targetRef.once('value').then(function (snap) {
                     if (snap.exists()) {
-                        return upvoteRef.remove();
-                    } else {
-                        return upvoteRef.set(true);
+                        return targetRef.remove();
                     }
+                    return otherRef.remove().then(function () { return targetRef.set(true); });
                 }).then(function () {
-                    return rtdb.ref('suggestions/' + targetId + '/upvotes').once('value');
-                }).then(function (snap) {
-                    const newUpvotes = snap.val() || {};
+                    return readVoteCounts(targetId);
+                }).then(function (counts) {
                     if (targetId === currentSuggestionId) {
-                        updateVoteBtn(newUpvotes);
+                        updateVoteBtn(counts.upvotes, counts.downvotes);
                     }
-                    updateLocalItem(targetId, { upvotes: newUpvotes });
+                    updateLocalItem(targetId, counts);
                     renderList();
-                }).catch(function (err) { console.error("Vote failed", err); });
+                }).catch(function (err) {
+                    console.error('Vote failed', err);
+                    showMessage('Vote failed', 'Could not save your vote. Please try again.');
+                });
             };
-
 
             // COMMENTS (Optimization: Use .get() or keep listener? Comments are only loaded for the active suggestion.
             // Keeping listener for now as it only affects one doc's subcollection during active viewing.)
@@ -2232,7 +2308,7 @@
 
                 matches.sort(function (a, b) {
                     if (b.score !== a.score) return b.score - a.score;
-                    return Object.keys(b.item.upvotes || {}).length - Object.keys(a.item.upvotes || {}).length;
+                    return voteScore(b.item) - voteScore(a.item);
                 });
                 matches = matches.slice(0, 3);
 
@@ -2249,8 +2325,9 @@
                     btn.type = 'button';
                     btn.className = 'similar-item';
                     var votes = Object.keys(item.upvotes || {}).length;
+                    var downs = Object.keys(item.downvotes || {}).length;
                     var status = item.status ? ' [' + String(item.status).toUpperCase() + ']' : '';
-                    btn.textContent = '▲ ' + votes + ' · ' + (item.title || '') + status;
+                    btn.textContent = '▲ ' + votes + ' ▼ ' + downs + ' · ' + (item.title || '') + status;
                     btn.onclick = function () {
                         closeModal();
                         openSuggestion(item.id, item);

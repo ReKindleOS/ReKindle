@@ -359,3 +359,39 @@ the HTML remains gated.
 beta deployment, which the custom domain and branch alias use). The gate's `/sw.js`
 kill-switch clears service-worker caches for visitors who already opened the old beta, but it
 cannot reach a separate old preview origin.
+
+## SEO titles silently disabled every game patch (found 2026-12-03)
+
+**Symptom:** on `legacy.rekindle.ink` / Kobo, Sudoku's board was a black block and its
+numpad collapsed into one cramped row; other titles-based patches (Chess, Calculator,
+Solitaire, Wordle, Minesweeper, …) could fail the same way. The files still looked fine in
+the WebKit harness at desktop sizes, which is why this survived the earlier audits.
+
+**Cause:** `transpileHtml()` and `transpileLegacyHtml()` gated their per-game CSS on
+`finalHtml.includes('<title>Game</title>')`. `scripts/seo-inject.js` replaces every title with
+`Game – tag | ReKindle`, so after the 2026-11-10 SEO pass **none** of those branches ran.
+The Sudoku branch had contained the `display:block` + `11.11%` cell fix and the numpad was
+left as a `-webkit-box` row.
+
+**Fix:** every per-game condition now compares `filename` (`filename === 'sudoku.html'`,
+`filename === '2048.html'`, …), with `filename.indexOf('tictactoe') !== -1` for the three
+Tic-Tac-Toe pages and the existing `id="board"` fallback for Chess/Checkers. Do not add a
+new `<title>`-based branch: the title is generated, not a stable page identifier.
+
+`guesswho.html` deliberately uses `#guess-board`, not `#board`: the old-engine CSS injector
+patches every `#board` to `300×300`, which clipped a 4×4 character grid into three columns.
+Keep game-board ids unique unless they really are the generic 8×8 board.
+
+**Verify after a build:**
+
+```bash
+grep -o '11\.11%[^}]*}' _deploy/legacy/sudoku.html   # cell width present
+grep -o '#guess-board{[^}]*}' _deploy/legacy/guesswho.html
+scripts/shot-webkit.sh "http://127.0.0.1:8991/legacy/sudoku.html" 732 762 /tmp/kobo-sudoku.png
+scripts/shot-webkit.sh "http://127.0.0.1:8991/legacy/guesswho.html" 732 762 /tmp/kobo-guesswho.png
+```
+
+Sudoku's numpad is now inline-block (5 × 18% + 1% gutters) because `-webkit-box` cannot
+wrap a 5-column grid. Notes mode adds `NOTES` as a full-width row above it. The legacy home
+also carries a hidden `#boot-error` banner that appears only if `#app-grid` is still empty
+after 6 s (or on a runtime error), linking to `/probe` and `/settings`.

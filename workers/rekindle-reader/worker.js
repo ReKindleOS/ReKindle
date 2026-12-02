@@ -162,6 +162,49 @@ export default {
 };
 
 // --- SEARCH HANDLER ---
+
+// DuckDuckGo's HTML page has been stable for years, but its bot page has no
+// .result nodes. Keep the parser separate so the POST -> GET retry can reuse it.
+function parseDdgResults(html) {
+    const { document } = parseHTML(html);
+    const results = [];
+    const resultDivs = document.querySelectorAll(".result");
+
+    for (const div of resultDivs) {
+        const titleLink = div.querySelector(".result__a");
+        if (!titleLink) continue;
+
+        const title = titleLink.textContent.trim();
+        let href = titleLink.getAttribute("href") || "";
+
+        // DDG wraps URLs in a redirect - extract the real URL.
+        if (href.includes("uddg=")) {
+            try {
+                const uddg = new URL(href, "https://duckduckgo.com").searchParams.get("uddg");
+                if (uddg) href = uddg;
+            } catch (_) { }
+        }
+
+        if (!href.startsWith("http")) continue;
+        if (!title) continue;
+
+        const snippetEl = div.querySelector(".result__snippet");
+        const snippet = snippetEl ? snippetEl.textContent.trim() : "";
+
+        if (results.some(r => r.url === href)) continue;
+        results.push({
+            title,
+            url: href,
+            snippet: snippet.substring(0, 300),
+        });
+    }
+    return results;
+}
+
+function searchPageSaysNoResults(html) {
+    return /no results|no-results|not found/i.test(String(html || "").slice(0, 50000));
+}
+
 async function handleSearch(url, headers) {
     const query = url.searchParams.get("q");
 
@@ -174,23 +217,38 @@ async function handleSearch(url, headers) {
 
     try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
+        const timeout = setTimeout(() => controller.abort(), 12000);
 
-        // Use DuckDuckGo HTML (bot-friendly, no CAPTCHA)
         const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+        const commonHeaders = {
+            "User-Agent": USER_AGENT,
+            "Accept": "text/html",
+            "Accept-Language": "en-US,en;q=0.5",
+        };
 
-        const response = await fetch(searchUrl, {
+        // POST is the normal path. Some Cloudflare egress IPs get the bot page
+        // (no .result nodes) even though the page is HTTP 200; retry once with
+        // the plain GET form, which is served by a different DDG path.
+        let response = await fetch(searchUrl, {
             method: "POST",
-            headers: {
-                "User-Agent": USER_AGENT,
-                "Accept": "text/html",
-                "Accept-Language": "en-US,en;q=0.5",
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
+            headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, commonHeaders),
             body: `q=${encodeURIComponent(query)}`,
             signal: controller.signal,
             redirect: "follow",
         });
+        let html = response.ok ? await response.text() : "";
+        let results = response.ok ? parseDdgResults(html) : [];
+
+        if (response.ok && results.length === 0) {
+            response = await fetch(searchUrl, {
+                method: "GET",
+                headers: commonHeaders,
+                signal: controller.signal,
+                redirect: "follow",
+            });
+            html = response.ok ? await response.text() : "";
+            results = response.ok ? parseDdgResults(html) : [];
+        }
 
         clearTimeout(timeout);
 
@@ -198,45 +256,14 @@ async function handleSearch(url, headers) {
             throw new Error(`Search HTTP ${response.status}`);
         }
 
-        const html = await response.text();
-        const { document } = parseHTML(html);
-
-        const results = [];
-
-        // DuckDuckGo HTML uses .result class for each result
-        const resultDivs = document.querySelectorAll(".result");
-
-        for (const div of resultDivs) {
-            // Title link has class .result__a
-            const titleLink = div.querySelector(".result__a");
-            if (!titleLink) continue;
-
-            const title = titleLink.textContent.trim();
-            let href = titleLink.getAttribute("href") || "";
-
-            // DDG wraps URLs in a redirect — extract the real URL
-            if (href.includes("uddg=")) {
-                try {
-                    const uddg = new URL(href, "https://duckduckgo.com").searchParams.get("uddg");
-                    if (uddg) href = uddg;
-                } catch (_) { }
-            }
-
-            if (!href.startsWith("http")) continue;
-            if (!title) continue;
-
-            // Snippet has class .result__snippet
-            const snippetEl = div.querySelector(".result__snippet");
-            const snippet = snippetEl ? snippetEl.textContent.trim() : "";
-
-            // Skip duplicates
-            if (results.some(r => r.url === href)) continue;
-
-            results.push({
-                title,
-                url: href,
-                snippet: snippet.substring(0, 300),
-            });
+        // An empty page is only a real "no results" answer when DDG says so.
+        // Otherwise it is the bot/challenge page and the client should show a
+        // retryable "search unavailable" message, not "No results".
+        if (results.length === 0 && !searchPageSaysNoResults(html)) {
+            return new Response(
+                JSON.stringify({ error: "Search is temporarily unavailable. Please try again.", code: "search_unavailable" }),
+                { status: 503, headers }
+            );
         }
 
         return new Response(
@@ -252,7 +279,7 @@ async function handleSearch(url, headers) {
 
         if (error.name === "AbortError") {
             status = 504;
-            message = "Search timed out (10s)";
+            message = "Search timed out (12s)";
         }
 
         return new Response(

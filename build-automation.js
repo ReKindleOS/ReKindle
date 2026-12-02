@@ -1075,7 +1075,7 @@ async function transpileHtml(htmlContent, filename = '') {
 
         // 8. APP-SPECIFIC FIXES
         // A. Home Screen: Fix Grid Layout
-        if (finalHtml.includes('<title>ReKindle</title>')) {
+        if ((filename === 'index.html' || filename === 'index_old.html')) {
             console.log("  [Home] Injecting Flexbox Layout fixes...");
             const homeCss = `
              .grid-container { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; }
@@ -1139,7 +1139,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // D. Calculator: Fix Button Layout
-        if (finalHtml.includes('<title>Calculator</title>')) {
+        if (filename === 'calculator.html') {
             console.log("  [Calculator] Injecting Flexbox Layout fixes...");
             const calcCss = `
             .keypad { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; }
@@ -1150,7 +1150,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // E. Converter: Fix Button Layout
-        if (finalHtml.includes('<title>Converter</title>')) {
+        if (filename === 'converter.html') {
             console.log("  [Converter] Injecting Flexbox Layout fixes...");
             const convCss = `
             .keypad { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; margin-top: 20px !important; }
@@ -1162,7 +1162,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // F. 2048: Fix Grid Layout
-        if (finalHtml.includes('<title>2048</title>')) {
+        if (filename === '2048.html') {
             console.log("  [2048] Injecting 4x4 Grid Fixes...");
             const g2048Css = `
             #grid-container { display: block !important; font-size: 0 !important; width: 300px !important; height: 300px !important; gap: 0 !important; }
@@ -1174,7 +1174,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // G. Connections (Bindings): Fix Grid Layout
-        if (finalHtml.includes('<title>Connections</title>')) {
+        if (filename === 'connections.html') {
             console.log("  [Connections] Injecting Grid Fixes...");
             const connCss = `
             .grid { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 0 !important; }
@@ -1184,7 +1184,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // H. Chess & Checkers (1P & 2P): Fix 8x8 Board
-        if (finalHtml.includes('<title>Chess</title>') || finalHtml.includes('<title>Checkers</title>') || finalHtml.includes('id="board"')) {
+        if ((filename === 'chess.html' || filename === 'checkers.html' || finalHtml.includes('id="board"'))) {
             // This covers Chess, Checkers, and their 2P variants if they use similar IDs/Titles or if we match by ID
             if (finalHtml.includes('id="board"')) {
                 console.log("  [Board Game] Injecting 8x8 Board Fixes...");
@@ -1198,7 +1198,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // I. Battleships: Fix 10x10 Grid
-        if (finalHtml.includes('<title>Battleship</title>')) {
+        if (filename === 'battleship.html') {
             console.log("  [Battleship] Injecting 10x10 Grid Fixes...");
             const battleCss = `
             /* Fix Setup and Game Boards */
@@ -1209,7 +1209,7 @@ async function transpileHtml(htmlContent, filename = '') {
             finalHtml = finalHtml.replace('</style>', battleCss + '</style>');
         }
         // I2. Cube Dash: keep the PRACTICE button inside the menu row.
-        if (finalHtml.includes('<title>Cube Dash</title>')) {
+        if (filename === 'cubedash.html') {
             console.log("  [Cube Dash] Injecting level-row layout fixes...");
             const cubeCss = `
             .lvl-row { display: block !important; overflow: hidden !important; }
@@ -1222,7 +1222,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
         // I3. Solitaire: custom properties are stripped, so the media-query
         // --card-width overrides never reached .pile/.card (cards stayed 45px).
-        if (finalHtml.includes('<title>Solitaire</title>')) {
+        if (filename === 'solitaire.html') {
             console.log("  [Solitaire] Injecting responsive card sizes...");
             const solCss = `
             @media (min-width: 600px) {
@@ -1248,7 +1248,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // K. Memory: Fix Grid
-        if (finalHtml.includes('<title>Memory</title>')) {
+        if (filename === 'memory.html') {
             console.log("  [Memory] Injecting Grid Fixes...");
             const memoryCss = `
             #game-grid { display: block !important; font-size: 0 !important; gap: 0 !important; text-align: center !important; }
@@ -1258,7 +1258,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // L. Mini Crossword: Fix 5x5 Grid
-        if (finalHtml.includes('<title>Mini Crossword</title>')) {
+        if (filename === 'minicrossword.html') {
             console.log("  [Mini Crossword] Injecting 5x5 Grid Fixes...");
             const miniCss = `
             #grid-container { display: flex !important; flex-wrap: wrap !important; width: 100% !important; max-width: 400px !important; height: 100vw !important; max-height: 400px !important; }
@@ -1268,7 +1268,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // M. Jigsaw: Fix Dynamic Grid
-        if (finalHtml.includes('<title>Jigsaw</title>')) {
+        if (filename === 'jigsaw.html') {
             console.log("  [Jigsaw] Injecting Flexbox & JS Patch...");
             const jigsawCss = `
             #puzzle-board { display: flex !important; flex-wrap: wrap !important; align-content: flex-start !important; }
@@ -1284,7 +1284,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // N. Crossword (Standard): Fix Dynamic Grid
-        if (finalHtml.includes('<title>Crossword</title>')) {
+        if (filename === 'crossword.html') {
             console.log("  [Crossword] Injecting Flexbox & JS Patch...");
             const crossCss = `
             #grid-container { display: block !important; font-size: 0 !important; gap: 0 !important; background: #fff !important; }
@@ -1297,7 +1297,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // O. Minesweeper: Fix Dynamic Grid
-        if (finalHtml.includes('<title>Minesweeper</title>')) {
+        if (filename === 'minesweeper.html') {
             console.log("  [Minesweeper] Injecting Flexbox & JS Patch...");
             const mineCss = `
             #grid-container { display: block !important; font-size: 0 !important; gap: 0 !important; }
@@ -1310,7 +1310,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // P. Nerdle: Fix Flexbox Layout
-        if (finalHtml.includes('<title>Nerdle</title>')) {
+        if (filename === 'nerdle.html') {
             console.log("  [Nerdle] Injecting Flexbox Layout fixes...");
             const nerdleCss = `
             #board-container { display: flex !important; flex-direction: column !important; }
@@ -1323,7 +1323,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // Q. Nonograms: Fix Grid & Previews
-        if (finalHtml.includes('<title>Nonograms</title>')) {
+        if (filename === 'nonograms.html') {
             console.log("  [Nonograms] Injecting Flexbox Layout fixes...");
             const nonoCss = `
             /* 1. Level Select Grid */
@@ -1358,7 +1358,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // R. Scrabble (Words): Fix 15x15 Grid
-        if (finalHtml.includes('<title>Scrabble</title>')) {
+        if (filename === 'scrabble.html') {
             console.log("  [Scrabble] Injecting Flexbox Layout fixes...");
             const scrabbleCss = `
             #board { display: flex !important; flex-wrap: wrap !important; width: 100% !important; height: 100vw !important; max-height: 400px !important; }
@@ -1368,7 +1368,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // S. Sudoku: Fix 9x9 Grid
-        if (finalHtml.includes('<title>Sudoku</title>')) {
+        if (filename === 'sudoku.html') {
             console.log("  [Sudoku] Injecting Flexbox Layout fixes...");
             const sudokuCss = `
             #game-container { display: block !important; font-size: 0 !important; gap: 0 !important; max-width: 400px !important; margin: 0 auto 8px auto !important; }
@@ -1382,7 +1382,7 @@ async function transpileHtml(htmlContent, filename = '') {
 
 
         // T. Tic-Tac-Toe (Classic & Ultimate): Fix Grid Layout
-        if (finalHtml.includes('<title>Tic-Tac-Toe</title>')) {
+        if (filename.indexOf('tictactoe') !== -1) {
             console.log("  [Tic-Tac-Toe] Injecting Flexbox Layout fixes...");
             const tttCss = `
             /* Container Overrides */
@@ -1404,7 +1404,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // U. Word Search: Fix Grid Layout
-        if (finalHtml.includes('<title>Word Search</title>')) {
+        if (filename === 'wordsearch.html') {
             console.log("  [Word Search] Injecting Flexbox Layout fixes...");
             const wsCss = `
             #grid-container { display: flex !important; flex-wrap: wrap !important; gap: 0 !important; width: 100% !important; max-width: 550px !important; margin: 0 auto !important; height: auto !important; }
@@ -1414,7 +1414,7 @@ async function transpileHtml(htmlContent, filename = '') {
         }
 
         // V. Wordle: Fix Grid Layout
-        if (finalHtml.includes('<title>Wordle</title>')) {
+        if (filename === 'wordle.html') {
             console.log("  [Wordle] Injecting Flexbox Layout fixes...");
             const wordleCss = `
             #board-container { display: flex !important; flex-direction: column !important; height: 420px !important; }
@@ -1731,7 +1731,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
 
         // 8. APP-SPECIFIC FIXES (Legacy)
         // A. Home Screen: Fix Grid Layout
-        if (finalHtml.includes('<title>ReKindle</title>')) {
+        if ((filename === 'index.html' || filename === 'index_old.html')) {
             console.log("  [Home] Injecting Flexbox Layout fixes...");
             let homeCss = `
               .grid-container { display: flex !important; flex-wrap: wrap !important; justify-content: flex-start !important; }
@@ -1785,7 +1785,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // D. Calculator: Fix Button Layout
-        if (finalHtml.includes('<title>Calculator</title>')) {
+        if (filename === 'calculator.html') {
             console.log("  [Calculator] Injecting Flexbox Layout fixes...");
             let calcCss = `
             .keypad { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; }
@@ -1796,7 +1796,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // E. Converter: Fix Button Layout
-        if (finalHtml.includes('<title>Converter</title>')) {
+        if (filename === 'converter.html') {
             console.log("  [Converter] Injecting Flexbox Layout fixes...");
             let convCss = `
             .keypad { display: flex !important; flex-wrap: wrap !important; justify-content: space-between !important; margin-top: 20px !important; }
@@ -1808,7 +1808,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // F. 2048: Fix Grid Layout
-        if (finalHtml.includes('<title>2048</title>')) {
+        if (filename === '2048.html') {
             console.log("  [2048] Injecting 4x4 Grid Fixes...");
             let g2048Css = `
             #grid-container { display: block !important; font-size: 0 !important; width: 300px !important; height: 300px !important; gap: 0 !important; }
@@ -1819,7 +1819,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // G. Connections (Bindings): Fix Grid Layout
-        if (finalHtml.includes('<title>Connections</title>')) {
+        if (filename === 'connections.html') {
             console.log("  [Connections] Injecting Grid Fixes...");
             let connCss = `
             .grid { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; gap: 0 !important; }
@@ -1829,7 +1829,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // H. Chess & Checkers (1P & 2P): Fix 8x8 Board
-        if (finalHtml.includes('<title>Chess</title>') || finalHtml.includes('<title>Checkers</title>') || finalHtml.includes('id="board"')) {
+        if ((filename === 'chess.html' || filename === 'checkers.html' || finalHtml.includes('id="board"'))) {
             if (finalHtml.includes('id="board"')) {
                 console.log("  [Board Game] Injecting 8x8 Board Fixes...");
                 let boardCss = `
@@ -1841,7 +1841,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // I. Battleships: Fix 10x10 Grid
-        if (finalHtml.includes('<title>Battleship</title>')) {
+        if (filename === 'battleship.html') {
             console.log("  [Battleship] Injecting 10x10 Grid Fixes...");
             let battleCss = `
             .grid-container { display: block !important; font-size: 0 !important; width: 300px !important; height: 300px !important; gap: 0 !important; }
@@ -1851,7 +1851,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
             finalHtml = finalHtml.replace('</style>', battleCss + '</style>');
         }
         // I2. Cube Dash: keep the PRACTICE button inside the menu row.
-        if (finalHtml.includes('<title>Cube Dash</title>')) {
+        if (filename === 'cubedash.html') {
             console.log("  [Cube Dash] Injecting level-row layout fixes...");
             const cubeCss = `
             .lvl-row { display: block !important; overflow: hidden !important; }
@@ -1864,7 +1864,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
         // I3. Solitaire: custom properties are stripped, so the media-query
         // --card-width overrides never reached .pile/.card (cards stayed 45px).
-        if (finalHtml.includes('<title>Solitaire</title>')) {
+        if (filename === 'solitaire.html') {
             console.log("  [Solitaire] Injecting responsive card sizes...");
             const solCss = `
             @media (min-width: 600px) {
@@ -1890,7 +1890,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // K. Memory: Fix Grid
-        if (finalHtml.includes('<title>Memory</title>')) {
+        if (filename === 'memory.html') {
             console.log("  [Memory] Injecting Grid Fixes...");
             let memoryCss = `
             #game-grid { display: block !important; font-size: 0 !important; gap: 0 !important; text-align: center !important; }
@@ -1900,7 +1900,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // L. Mini Crossword: Fix 5x5 Grid
-        if (finalHtml.includes('<title>Mini Crossword</title>')) {
+        if (filename === 'minicrossword.html') {
             console.log("  [Mini Crossword] Injecting 5x5 Grid Fixes...");
             let miniCss = `
             #grid-container { display: flex !important; flex-wrap: wrap !important; width: 100% !important; max-width: 400px !important; height: 100vw !important; max-height: 400px !important; }
@@ -1910,7 +1910,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // M. Jigsaw: Fix Dynamic Grid
-        if (finalHtml.includes('<title>Jigsaw</title>')) {
+        if (filename === 'jigsaw.html') {
             console.log("  [Jigsaw] Injecting Flexbox & JS Patch...");
             const jigsawCss = `
             #puzzle-board { display: flex !important; flex-wrap: wrap !important; align-content: flex-start !important; }
@@ -1924,7 +1924,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // N. Crossword (Standard): Fix Dynamic Grid
-        if (finalHtml.includes('<title>Crossword</title>')) {
+        if (filename === 'crossword.html') {
             console.log("  [Crossword] Injecting Flexbox & JS Patch...");
             const crossCss = `
             #grid-container { display: block !important; font-size: 0 !important; gap: 0 !important; background: #fff !important; }
@@ -1935,7 +1935,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // O. Minesweeper: Fix Dynamic Grid
-        if (finalHtml.includes('<title>Minesweeper</title>')) {
+        if (filename === 'minesweeper.html') {
             console.log("  [Minesweeper] Injecting Flexbox & JS Patch...");
             const mineCss = `
             #grid-container { display: block !important; font-size: 0 !important; gap: 0 !important; }
@@ -1946,7 +1946,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // P. Nerdle: Fix Flexbox Layout
-        if (finalHtml.includes('<title>Nerdle</title>')) {
+        if (filename === 'nerdle.html') {
             console.log("  [Nerdle] Injecting Flexbox Layout fixes...");
             const nerdleCss = `
             #board-container { display: flex !important; flex-direction: column !important; }
@@ -1959,7 +1959,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // Q. Nonograms: Fix Grid & Previews
-        if (finalHtml.includes('<title>Nonograms</title>')) {
+        if (filename === 'nonograms.html') {
             console.log("  [Nonograms] Injecting Flexbox Layout fixes...");
             let nonoCss = `
             .level-grid { display: flex !important; flex-wrap: wrap !important; justify-content: center !important; }
@@ -1974,7 +1974,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // R. Scrabble (Words): Fix 15x15 Grid
-        if (finalHtml.includes('<title>Scrabble</title>')) {
+        if (filename === 'scrabble.html') {
             console.log("  [Scrabble] Injecting Flexbox Layout fixes...");
             const scrabbleCss = `
             #board { display: flex !important; flex-wrap: wrap !important; width: 100% !important; height: 100vw !important; max-height: 400px !important; }
@@ -1984,7 +1984,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // S. Sudoku: Fix 9x9 Grid
-        if (finalHtml.includes('<title>Sudoku</title>')) {
+        if (filename === 'sudoku.html') {
             console.log("  [Sudoku] Injecting Flexbox Layout fixes...");
             let sudokuCss = `
             #game-container { display: block !important; font-size: 0 !important; gap: 0 !important; max-width: 400px !important; margin: 0 auto 8px auto !important; }
@@ -1994,7 +1994,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // T. Tic-Tac-Toe: Fix Grid Layout
-        if (finalHtml.includes('<title>Tic-Tac-Toe</title>')) {
+        if (filename.indexOf('tictactoe') !== -1) {
             console.log("  [Tic-Tac-Toe] Injecting Flexbox Layout fixes...");
             let tttCss = `
             .board { display: flex !important; flex-wrap: wrap !important; width: 100% !important; max-width: 380px !important; margin: 0 auto 20px auto !important; height: auto !important; }
@@ -2007,7 +2007,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // U. Word Search: Fix Grid Layout
-        if (finalHtml.includes('<title>Word Search</title>')) {
+        if (filename === 'wordsearch.html') {
             console.log("  [Word Search] Injecting Flexbox Layout fixes...");
             const wsCss = `
             #grid-container { display: flex !important; flex-wrap: wrap !important; gap: 0 !important; width: 100% !important; max-width: 550px !important; margin: 0 auto !important; height: auto !important; }
@@ -2017,7 +2017,7 @@ async function transpileLegacyHtml(htmlContent, filename = '') {
         }
 
         // V. Wordle: Fix Grid Layout
-        if (finalHtml.includes('<title>Wordle</title>')) {
+        if (filename === 'wordle.html') {
             console.log("  [Wordle] Injecting Flexbox Layout fixes...");
             let wordleCss = `
             #board-container { display: flex !important; flex-direction: column !important; height: 420px !important; }

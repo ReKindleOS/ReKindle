@@ -15,6 +15,7 @@
     <script src="theme.js?v=37" defer></script>
     <script src="js/i18n.js?v=6" defer></script>
     <script src="js/ui-kit.js?v=2" defer></script>
+    <script src="js/safe-html.js?v=1" defer></script>
     <style>
         /* [Standard CSS - unchanged except for modal] */
         :root {
@@ -820,12 +821,41 @@
             return Promise.race([promise, timeout]);
         }
         function showTabLoading(tab, msg) {
-            const view = tab.contentDiv; document.getElementById('start-screen').style.display = 'none'; view.style.display = 'block';
-            document.getElementById('home-nav-btn').style.display = 'block'; view.innerHTML = `<div class="loading-msg">${msg || 'Loading...'}</div>`;
+            const view = tab.contentDiv;
+            document.getElementById('start-screen').style.display = 'none';
+            view.style.display = 'block';
+            document.getElementById('home-nav-btn').style.display = 'block';
+            view.innerHTML = '';
+            const loading = document.createElement('div');
+            loading.className = 'loading-msg';
+            loading.textContent = msg || 'Loading...';
+            view.appendChild(loading);
         }
+
+        // Every string inserted into the page is untrusted: the reader worker
+        // returns titles/snippets from DuckDuckGo and article HTML from an
+        // arbitrary website. Build text with textContent and run article HTML
+        // through js/safe-html.js, never raw innerHTML (2026-12-03).
         function showTabError(tab, message, detail) {
-            tab.contentDiv.innerHTML = `<div class="loading-msg"><p>${message}</p><p style="font-size:0.8rem; color:#666;">${detail}</p><button onclick="handleGo()" style="margin-top:10px; padding:8px 16px; border:2px solid black; background:white; font-weight:bold; cursor:pointer;">Try Again</button></div>`;
+            const view = tab.contentDiv;
+            view.innerHTML = '';
+            const box = document.createElement('div');
+            box.className = 'loading-msg';
+            const p1 = document.createElement('p');
+            p1.textContent = message;
+            const p2 = document.createElement('p');
+            p2.style.cssText = 'font-size:0.8rem; color:#666;';
+            p2.textContent = detail || '';
+            const retry = document.createElement('button');
+            retry.textContent = 'Try Again';
+            retry.style.cssText = 'margin-top:10px; padding:8px 16px; border:2px solid black; background:white; font-weight:bold; cursor:pointer;';
+            retry.onclick = function () { handleGo(); };
+            box.appendChild(p1);
+            box.appendChild(p2);
+            box.appendChild(retry);
+            view.appendChild(box);
         }
+
         async function loadArticle(tab, targetUrl, skipNavPush) {
             showTabLoading(tab, 'Extracting article...');
             try {
@@ -833,47 +863,131 @@
                 const res = await fetchWithTimeout(workerUrl, 20000);
                 if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `HTTP ${res.status}`); }
                 const article = await res.json(); renderArticle(tab, article, targetUrl);
-            } catch (e) { showTabError(tab, 'Failed to extract article.', e.message); }
+            } catch (e) {
+                showTabError(tab, 'Failed to extract article.', e && e.message ? e.message : 'Unknown error');
+            }
         }
+
         async function loadSearch(tab, query, skipNavPush) {
             showTabLoading(tab, 'Searching...');
             try {
                 const searchUrl = `${READER_WORKER_URL}/search?q=${encodeURIComponent(query)}`;
                 const res = await fetchWithTimeout(searchUrl, 15000);
                 if (!res.ok) { const err = await res.json().catch(() => ({})); throw new Error(err.error || `HTTP ${res.status}`); }
-                const data = await res.json(); renderSearchResults(tab, data);
-            } catch (e) { showTabError(tab, 'Search failed.', e.message); }
+                const data = await res.json();
+                if (data && data.error) throw new Error(data.error);
+                renderSearchResults(tab, data);
+            } catch (e) {
+                showTabError(tab, 'Search is unavailable right now.', e && e.message ? e.message : 'Please try again.');
+            }
         }
+
         function renderSearchResults(tab, data) {
             const view = tab.contentDiv;
-            if (!data.results || data.results.length === 0) { view.innerHTML = `<div class="loading-msg">No results found for "${data.query}".</div>`; return; }
-            let html = `<h2 style="border-bottom:2px solid black; padding-bottom:5px; margin-top:0;">Results for "${data.query}"</h2>`;
-            data.results.forEach(result => {
-                html += `<div style="margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #ccc; cursor:pointer;" class="search-result"><div style="font-size:1.1rem; font-weight:bold; color:#1a0dab; margin-bottom:4px;" data-url="${result.url}">${result.title}</div><div style="font-size:0.75rem; color:#006621; margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${result.url}</div>${result.snippet ? `<div style="font-size:0.9rem; color:#333; line-height:1.4;">${result.snippet}</div>` : ''}</div>`;
-            });
-            view.innerHTML = html;
-            view.querySelectorAll('.search-result').forEach(div => {
-                const url = div.querySelector('[data-url]').getAttribute('data-url');
-                div.onclick = () => { document.getElementById('search-input').value = url; navigateTo(tab, url, url); };
+            view.innerHTML = '';
+            const query = data && data.query ? String(data.query) : '';
+            const results = data && data.results ? data.results : [];
+            const h2 = document.createElement('h2');
+            h2.style.cssText = 'border-bottom:2px solid black; padding-bottom:5px; margin-top:0;';
+            h2.textContent = 'Results for "' + query + '"';
+            view.appendChild(h2);
+
+            if (!results.length) {
+                const empty = document.createElement('div');
+                empty.className = 'loading-msg';
+                empty.textContent = 'No results found. Try a different search, or type a full URL in the box above.';
+                view.appendChild(empty);
+                view.scrollTop = 0;
+                return;
+            }
+
+            results.forEach(function (result) {
+                const row = document.createElement('div');
+                row.className = 'search-result';
+                row.style.cssText = 'margin-bottom:20px; padding-bottom:15px; border-bottom:1px solid #ccc; cursor:pointer;';
+
+                const title = document.createElement('div');
+                title.style.cssText = 'font-size:1.1rem; font-weight:bold; color:#1a0dab; margin-bottom:4px;';
+                title.textContent = String(result.title || result.url || 'Untitled');
+
+                const url = document.createElement('div');
+                url.style.cssText = 'font-size:0.75rem; color:#006621; margin-bottom:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                url.textContent = String(result.url || '');
+
+                row.appendChild(title);
+                row.appendChild(url);
+
+                if (result.snippet) {
+                    const snippet = document.createElement('div');
+                    snippet.style.cssText = 'font-size:0.9rem; color:#333; line-height:1.4;';
+                    snippet.textContent = String(result.snippet);
+                    row.appendChild(snippet);
+                }
+
+                const target = String(result.url || '');
+                row.onclick = function () {
+                    if (!/^https?:\/\//i.test(target)) return;
+                    document.getElementById('search-input').value = target;
+                    navigateTo(tab, target, target);
+                };
+                view.appendChild(row);
             });
             view.scrollTop = 0;
         }
+
         function renderArticle(tab, article, sourceUrl) {
             const view = tab.contentDiv;
-            let html = '';
-            if (article.title) html += `<h1>${article.title}</h1>`;
-            if (article.byline) html += `<p style="font-style:italic; color:#555;">${article.byline}</p>`;
-            if (article.siteName) html += `<p style="font-size:0.8rem; color:#888;">${article.siteName}</p>`;
-            html += '<hr style="border:1px solid #ccc; margin:15px 0;">';
-            if (article.content) html += article.content; else if (article.textContent) html += `<p>${article.textContent}</p>`; else html += '<p>No readable content found.</p>';
-            view.innerHTML = html;
+            view.innerHTML = '';
+
+            if (article.title) {
+                const h1 = document.createElement('h1');
+                h1.textContent = String(article.title);
+                view.appendChild(h1);
+            }
+            if (article.byline) {
+                const byline = document.createElement('p');
+                byline.style.cssText = 'font-style:italic; color:#555;';
+                byline.textContent = String(article.byline);
+                view.appendChild(byline);
+            }
+            if (article.siteName) {
+                const site = document.createElement('p');
+                site.style.cssText = 'font-size:0.8rem; color:#888;';
+                site.textContent = String(article.siteName);
+                view.appendChild(site);
+            }
+            const hr = document.createElement('hr');
+            hr.style.cssText = 'border:1px solid #ccc; margin:15px 0;';
+            view.appendChild(hr);
+
+            const content = document.createElement('div');
+            if (article.content) {
+                if (window.rekindleSetSafeHtml) {
+                    window.rekindleSetSafeHtml(content, String(article.content));
+                } else {
+                    // If the sanitiser failed to load, never fall back to
+                    // innerHTML: show the plain text instead.
+                    const p = document.createElement('p');
+                    p.textContent = String(article.textContent || '');
+                    content.appendChild(p);
+                }
+            } else {
+                const p = document.createElement('p');
+                p.textContent = article.textContent ? String(article.textContent) : 'No readable content found.';
+                content.appendChild(p);
+            }
+            view.appendChild(content);
+
             if (article.title) updateTabTitle(tab.id, article.title);
             view.querySelectorAll('a').forEach(link => {
                 link.onclick = (e) => {
-                    e.preventDefault(); const href = link.getAttribute('href'); if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('data:') || href.startsWith('vbscript:')) return;
+                    e.preventDefault();
+                    const href = link.getAttribute('href');
+                    if (!href || href.startsWith('#') || href.startsWith('javascript:') || href.startsWith('data:') || href.startsWith('vbscript:')) return;
                     let nextUrl = href;
                     if (!href.startsWith('http')) { try { nextUrl = new URL(href, sourceUrl).href; } catch (_) { return; } }
-                    document.getElementById('search-input').value = nextUrl; navigateTo(tab, nextUrl, nextUrl);
+                    document.getElementById('search-input').value = nextUrl;
+                    navigateTo(tab, nextUrl, nextUrl);
                 };
             });
             view.querySelectorAll('img').forEach(img => { img.removeAttribute('srcset'); img.removeAttribute('data-src'); });
@@ -904,7 +1018,14 @@
             visitHistory.forEach(item => {
                 const div = document.createElement('div'); div.className = 'history-item';
                 div.onclick = () => { document.getElementById('search-input').value = item.url; handleGo(); };
-                div.innerHTML = `<span class="item-text">${item.label}</span><span>&rarr;</span>`; container.appendChild(div);
+                const label = document.createElement('span');
+                label.className = 'item-text';
+                label.textContent = String(item.label || item.url || '');
+                const arrow = document.createElement('span');
+                arrow.textContent = '\u2192';
+                div.appendChild(label);
+                div.appendChild(arrow);
+                container.appendChild(div);
             });
         }
         function clearHistory() { visitHistory = []; localStorage.removeItem('netlite_history'); renderHistory(); }
@@ -913,6 +1034,10 @@
             var tab = tabs.find(function(t) { return t.id === activeTabId; });
             if (!tab || !tab.url) {
                 showModal(window.t ? window.t('browser.msg.nourl', 'No page loaded.') : 'No page loaded.');
+                return;
+            }
+            if (!/^https?:\/\//i.test(String(tab.url))) {
+                showModal('Open a search result or enter a full URL first.');
                 return;
             }
             window.open(tab.url, '_blank');

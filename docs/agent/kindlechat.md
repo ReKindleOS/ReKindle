@@ -646,3 +646,26 @@ translates and shows **Show Original** like any tagged message.
 * `scripts/test-translate-auto.js` — serial queue, same-language skip, cache reuse, budget stop.
 * `scripts/test-translate-detect.js` — the old heuristic still works when the bundle is absent
   (Translator app, legacy on-demand link).
+
+## User search and unread DM count (2026-12-03)
+
+**Find User** (`#dm-find-btn`, `openUserSearchModal()`) is a username-prefix search over the
+primary RTDB `user_cards` index. It is deliberately narrow and safe:
+
+* `orderByChild('username').startAt(q).endAt(q + '\uf8ff').limitToFirst(8)` — one small public
+  record per hit; no email, private settings or message content is read.
+* Results render `cardShownName()` / `username` / `drawAvatar(seed)` with `textContent` and
+  `censorUsername()`, never `innerHTML`.
+* Tapping a result opens the existing DM request modal prefilled. Non-Pro users see the
+  existing ReKindle+ upsell; yourself shows the existing self-message guard.
+* Input is debounced 250 ms; `userSearchSeq` invalidates stale results when the box is cleared
+  or the modal reopens.
+
+The **Messages** tab badge (`#dm-tab-count`) is the number of conversations with unread
+messages, not a message total and not general-chat activity. `updateDmUnreadDot()` counts
+`dmRowUnread(row)` over `dmThreads` (pending incoming requests count), caps the display at
+`9+`, and is refreshed by the inbox listener and `markDmRead()`. General chat has no per-user
+read state, so it is intentionally excluded.
+
+User search and the badge both depend on the DM feature being enabled (`dmEnabled`); the
+Find button is inside the Messages toolbar, which is hidden when DMs are disabled.

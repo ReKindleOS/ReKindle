@@ -2659,6 +2659,29 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         `
     },
     {
+        id: 'guesswho',
+        cat: 'games',
+        title: 'Guess Who?',
+        summary: 'Ask yes/no questions to rule out characters and find the secret one.',
+        tags: 'guess who mystery character questions deduction detective logic',
+        sub: 'Logic & puzzle',
+        appHref: 'guesswho',
+        appName: 'Guess Who?',
+        related: ['akinator', 'sudoku'],
+        body: `
+            <p>Guess Who? is a deduction game. The game picks one of sixteen characters, and you ask yes/no questions until you can identify them.</p>
+            <h2>How to play</h2>
+            <ol>
+                <li>Tap a question such as <b>Glasses?</b> or <b>Hat?</b>.</li>
+                <li>The answer tells you which characters cannot be the secret; they are crossed out.</li>
+                <li>Keep asking. Every question can only be used once.</li>
+                <li>When you are confident, press <b>Guess</b> and tap the character.</li>
+            </ol>
+            <p>A wrong guess removes that character and costs you a guess, but does not end the game. Your best score (questions plus wrong guesses) is saved on this device.</p>
+            <div class="note"><b>Tip:</b> ask about an attribute that splits the remaining board roughly in half. That removes the most people per question.</div>
+        `
+    },
+    {
         id: 'nonograms',
         cat: 'games',
         title: 'Nonograms',

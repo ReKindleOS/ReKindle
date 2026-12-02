@@ -244,6 +244,49 @@
             text-decoration-thickness: 3px;
         }
 
+        .notes-grid {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            font-size: 0.55rem;
+            line-height: 1;
+            color: #555;
+            pointer-events: none;
+        }
+
+        .notes-grid span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        .cell.selected .notes-grid {
+            color: #fff;
+        }
+
+        button.control-btn.active {
+            background: black;
+            color: white;
+        }
+
+        .num-btn.notes-toggle {
+            grid-column: 1 / -1;
+            height: 40px;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .num-btn.notes-toggle.active {
+            background: black;
+            color: white;
+        }
+
         /* NUMBER PAD */
         .numpad {
             display: grid;
@@ -283,6 +326,33 @@
             grid-column: span 1;
             font-size: 1.2rem;
             text-transform: uppercase;
+        }
+
+        /* Inline-block numpad for QtWebKit 538.1 / old Flexbox: the build
+           converts grid to -webkit-box, which collapses the keypad into one
+           cramped row. Five 18% buttons + 1% gutters fit every engine. */
+        .numpad {
+            display: block;
+            font-size: 0;
+        }
+
+        .num-btn {
+            display: inline-block;
+            width: 18%;
+            margin: 0 1% 8px 0;
+            vertical-align: top;
+            text-align: center;
+            line-height: 55px;
+        }
+
+        .num-btn:nth-child(5n) {
+            margin-right: 0;
+        }
+
+        .num-btn.notes-toggle {
+            width: 100%;
+            margin-right: 0;
+            line-height: 40px;
         }
 
         /* OVERLAY MODAL */
@@ -446,6 +516,8 @@
                 <div class="num-btn" onclick="inputNumber(8)">8</div>
                 <div class="num-btn" onclick="inputNumber(9)">9</div>
                 <div class="num-btn clear" onclick="inputNumber(null)">X</div>
+                <div class="num-btn notes-toggle" id="notes-toggle-btn" onclick="toggleNotesMode()"
+                    aria-pressed="false" data-i18n="sudoku.btn.notes">Notes</div>
             </div>
         </div>
 
@@ -504,8 +576,33 @@
         let solution = [];
         let currentBoard = []; // Stores user input or null
         let fixedMask = []; // True if original/fixed number
+        let notes = []; // Per-cell pencil marks, each an array of 1..9
+        let notesMode = false;
         let selectedIndex = -1;
         let currentUser = null;
+
+        function emptyNotes() {
+            const out = [];
+            for (let i = 0; i < 81; i++) out.push([]);
+            return out;
+        }
+
+        function normalizeNotes(raw) {
+            const out = emptyNotes();
+            if (!Array.isArray(raw)) return out;
+            for (let i = 0; i < 81; i++) {
+                const row = Array.isArray(raw[i]) ? raw[i] : [];
+                const seen = {};
+                const cleaned = [];
+                for (let j = 0; j < row.length; j++) {
+                    const n = parseInt(row[j], 10);
+                    if (n >= 1 && n <= 9 && !seen[n]) { seen[n] = true; cleaned.push(n); }
+                }
+                cleaned.sort(function (a, b) { return a - b; });
+                out[i] = cleaned;
+            }
+            return out;
+        }
 
         // --- INIT ---
         window.onload = function () {
@@ -566,7 +663,8 @@
             const state = {
                 solution,
                 currentBoard,
-                fixedMask
+                fixedMask,
+                notes: normalizeNotes(notes)
             };
 
             // Local save (always used as cache)
@@ -586,6 +684,7 @@
                     solution = state.solution;
                     currentBoard = state.currentBoard;
                     fixedMask = state.fixedMask;
+                    notes = normalizeNotes(state.notes);
                     renderBoard();
                     return true;
                 } catch (e) {
@@ -603,6 +702,7 @@
                         solution = data.solution;
                         currentBoard = data.currentBoard;
                         fixedMask = data.fixedMask;
+                        notes = normalizeNotes(data.notes);
                         renderBoard();
                     } else {
                         // No cloud save found, fallback to local or new
@@ -650,6 +750,9 @@
             // 2. Create playable board by removing numbers
             currentBoard = [...solution];
             fixedMask = new Array(81).fill(true);
+            notes = emptyNotes();
+            notesMode = false;
+            updateNotesButton();
 
             for (let i = 0; i < cellsToRemove; i++) {
                 let idx = Math.floor(Math.random() * 81);
@@ -690,29 +793,61 @@
         }
 
         // --- RENDER ---
+        function updateNotesButton() {
+            const btn = document.getElementById('notes-toggle-btn');
+            if (!btn) return;
+            if (notesMode) btn.classList.add('active');
+            else btn.classList.remove('active');
+            btn.setAttribute('aria-pressed', notesMode ? 'true' : 'false');
+        }
+
+        function toggleNotesMode() {
+            notesMode = !notesMode;
+            updateNotesButton();
+        }
+
+        function renderCell(index) {
+            const cell = document.getElementById(`cell-${index}`);
+            if (!cell) return;
+            cell.innerHTML = '';
+            cell.classList.remove('error');
+            if (fixedMask[index]) {
+                cell.classList.add('fixed');
+                cell.textContent = currentBoard[index];
+                return;
+            }
+            cell.classList.remove('fixed');
+            if (currentBoard[index] !== null) {
+                cell.textContent = currentBoard[index];
+                return;
+            }
+            const marks = notes[index] || [];
+            if (!marks.length) return;
+            const grid = document.createElement('div');
+            grid.className = 'notes-grid';
+            for (let n = 1; n <= 9; n++) {
+                const span = document.createElement('span');
+                span.textContent = marks.indexOf(n) !== -1 ? n : '';
+                grid.appendChild(span);
+            }
+            cell.appendChild(grid);
+        }
+
         function renderBoard() {
             const container = document.getElementById('game-container');
             container.innerHTML = '';
+            notes = normalizeNotes(notes);
 
             for (let i = 0; i < 81; i++) {
                 const cell = document.createElement('div');
                 cell.className = 'cell';
                 cell.dataset.index = i;
                 cell.id = `cell-${i}`; // Add ID for direct access
-
-                // Click handler
                 cell.onclick = () => selectCell(i);
-
-                // Is this a fixed starting number?
-                if (fixedMask[i]) {
-                    cell.innerText = currentBoard[i];
-                    cell.classList.add('fixed');
-                } else if (currentBoard[i] !== null) {
-                    cell.innerText = currentBoard[i];
-                }
-
                 container.appendChild(cell);
+                renderCell(i);
             }
+            updateNotesButton();
             resizeBoard(); // Ensure correct size after render
         }
 
@@ -733,21 +868,55 @@
             if (current) current.classList.add('selected');
         }
 
+        function removePeerNotes(index, num) {
+            const row = Math.floor(index / 9);
+            const col = index % 9;
+            const boxRow = Math.floor(row / 3) * 3;
+            const boxCol = Math.floor(col / 3) * 3;
+            const peers = [];
+            for (let i = 0; i < 9; i++) {
+                peers.push(row * 9 + i);
+                peers.push(i * 9 + col);
+            }
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    peers.push((boxRow + r) * 9 + (boxCol + c));
+                }
+            }
+            for (let p = 0; p < peers.length; p++) {
+                const idx = peers[p];
+                if (idx === index || !notes[idx]) continue;
+                const at = notes[idx].indexOf(num);
+                if (at !== -1) {
+                    notes[idx].splice(at, 1);
+                    if (currentBoard[idx] === null) renderCell(idx);
+                }
+            }
+        }
+
         function inputNumber(num) {
             if (selectedIndex === -1) return;
-
-            const cell = document.getElementById(`cell-${selectedIndex}`);
+            if (fixedMask[selectedIndex]) return;
 
             if (num === null) {
-                // Clear
-                cell.innerText = '';
-                cell.classList.remove('error');
+                // Clear the value and its pencil marks.
                 currentBoard[selectedIndex] = null;
+                notes[selectedIndex] = [];
+                renderCell(selectedIndex);
+            } else if (notesMode && currentBoard[selectedIndex] === null) {
+                // Toggle a pencil mark without filling the cell.
+                const marks = notes[selectedIndex] || [];
+                const at = marks.indexOf(num);
+                if (at === -1) marks.push(num); else marks.splice(at, 1);
+                marks.sort(function (a, b) { return a - b; });
+                notes[selectedIndex] = marks;
+                renderCell(selectedIndex);
             } else {
-                // Set Number
-                cell.innerText = num;
-                cell.classList.remove('error'); // Clear previous error state on new input
+                // Set the number and drop its mark from row/column/box.
                 currentBoard[selectedIndex] = num;
+                notes[selectedIndex] = [];
+                renderCell(selectedIndex);
+                removePeerNotes(selectedIndex, num);
             }
 
             saveGame();
@@ -762,10 +931,9 @@
             // Set correct value
             const correctVal = solution[selectedIndex];
             currentBoard[selectedIndex] = correctVal;
-
-            const cell = document.getElementById(`cell-${selectedIndex}`);
-            cell.innerText = correctVal;
-            cell.classList.remove('error');
+            notes[selectedIndex] = [];
+            renderCell(selectedIndex);
+            removePeerNotes(selectedIndex, correctVal);
 
             saveGame();
 

@@ -1361,7 +1361,31 @@ async function moderateContent(text, apiKey, imageUrl) {
 
     if (!resp.ok) {
         const errText = await resp.text();
-        throw new Error(`OpenAI moderation API error (${resp.status}): ${errText}`);
+        let payload = null;
+        try { payload = JSON.parse(errText); } catch (e) { payload = null; }
+        const apiCode = (payload && payload.error && payload.error.code) || "";
+        const apiMessage = (payload && payload.error && payload.error.message) || errText;
+
+        // OpenAI returns 403 with unsupported_country_region_territory when the
+        // request originates in a region it cannot serve. That is an
+        // infrastructure limitation, not a problem with the user's message or
+        // account, and the client must say so instead of showing a generic
+        // "chat unavailable" transport error.
+        const regionBlocked = resp.status === 451 ||
+            /unsupported_country_region_territory/i.test(apiCode + " " + apiMessage) ||
+            (resp.status === 403 && /country|region|territory|unsupported/i.test(apiMessage));
+        if (regionBlocked) {
+            const e = new Error("Automatic content moderation is not available in your region.");
+            e.code = "moderation_region_blocked";
+            e.status = 503;
+            throw e;
+        }
+
+        console.error("[MODERATION] OpenAI unavailable:", resp.status, apiCode, apiMessage.slice(0, 300));
+        const e = new Error("Automatic content moderation is temporarily unavailable.");
+        e.code = "moderation_unavailable";
+        e.status = 503;
+        throw e;
     }
 
     const data = await resp.json();
@@ -3384,7 +3408,19 @@ export default {
 
         } catch (err) {
             console.error("Moderate Worker Error:", err.message, err.stack);
-            return new Response(JSON.stringify({ error: err.message || "Internal error" }), { status: 500, headers });
+            if (err && err.code === "moderation_region_blocked") {
+                return new Response(JSON.stringify({
+                    error: "Posting is unavailable because automatic content moderation is not available in your region. This is a service limitation, not your account or device. Please try again later.",
+                    code: "moderation_region_blocked"
+                }), { status: 503, headers });
+            }
+            if (err && err.code === "moderation_unavailable") {
+                return new Response(JSON.stringify({
+                    error: "Posting is temporarily unavailable because automatic content moderation is offline. Please try again in a few minutes.",
+                    code: "moderation_unavailable"
+                }), { status: 503, headers });
+            }
+            return new Response(JSON.stringify({ error: "Something went wrong on our side. Please try again.", code: "internal" }), { status: 500, headers });
         }
     }
 };

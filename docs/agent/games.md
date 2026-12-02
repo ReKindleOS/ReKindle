@@ -723,3 +723,39 @@ re-add a fixed height to a bordered status bar.
 `clientHeight >= scrollHeight` at 320/420/758 px, including a long instruction
 string. `scripts/test-compat.js`, `test-i18n.js`, `test-a11y.js` and
 `test-dialogs.js` pass.
+
+## Guess Who? (`guesswho.html`, 2026-12-03)
+
+A single-player deduction game, not a 2-player pass-and-play board. The house picks one of
+sixteen characters; the player asks the nine yes/no attribute questions and taps **Guess**
+then a character. Each character has a unique 9-bit attribute code, so asking every question
+always identifies one person; a wrong guess only removes that character and adds to the score
+(it does not end the game). Best score is `questions + wrong guesses`, stored in
+`localStorage.rekindle_guesswho_best`.
+
+Implementation notes:
+
+* Faces are inline SVG built from `hair` (`black`/`blonde`/`red`/`white`/`bald`) plus
+  `glasses`, `hat`, `beard`, `mustache` and `earrings`. Keep the layer order hair → hat →
+  face → beard → mustache → eyes/mouth → glasses → earrings; SVG `text`/emoji is not used.
+* The board is `#guess-board`, **not** `#board`: the legacy build injects a generic
+  `#board { width:300px !important; height:300px !important }` patch, which clipped the 4×4
+  grid on Kobo. It uses 24%-wide inline-block cards (four per row) rather than CSS Grid,
+  because QtWebKit 538.1 has no usable grid.
+* `gwT()` exists because a top-level `function t()` shadows `window.t` and recurses inside
+  itself; this is the same global-`t` trap as elsewhere. Always use `gwT`.
+* Registered in `icons.js` (`guesswho`), `help-data.js` and `scripts/seo-pages.js`; the home
+  bundle must be rebuilt (`npm run build:home-deps`) and `home-deps.js?v=7` / `icons.js?v=13`
+  bumped when those change.
+
+## Sudoku notes (`sudoku.html`, 2026-12-03)
+
+`notes` is an 81-entry array of 1–9 pencil marks, saved with the game (localStorage and
+`users/{uid}/apps/sudoku`) via `saveGame()`; old saves without `notes` are normalised to empty.
+The numpad has a full-width **NOTES** toggle (`#notes-toggle-btn`, `toggleNotesMode()`).
+While active and the cell is empty, `inputNumber()` toggles a mark instead of setting a value;
+placing a number clears that cell's marks and removes the same digit from row/column/box
+peers. Notes are hidden once a value exists. The render path uses `.notes-grid` with
+`position:absolute` in the cell; on legacy engines it is converted to flex, so keep the
+3×3 spans text-only. The numpad is inline-block on purpose (5 × 18% + gutters) — the old
+build converts `display:grid` to `-webkit-box`, which collapses it into one row.

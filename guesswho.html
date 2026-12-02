@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <meta charset="UTF-8">
+    <title>Guess Who? – Find the secret character | ReKindle</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --border: 2px solid #000000;
+            --shadow: 4px 4px 0px #000000;
+            --stripe-pattern: repeating-linear-gradient(0deg, transparent, transparent 2px, #000 3px, #000 4px);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            image-rendering: pixelated;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #e5e5e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        .window {
+            background: white;
+            border: 2px solid black;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 760px;
+            height: 94vh;
+            max-height: 94vh;
+            position: relative;
+        }
+
+        .title-bar {
+            height: 35px;
+            border-bottom: 2px solid black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            padding: 0 10px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .title-stripes {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            right: 4px;
+            background-image: var(--stripe-pattern);
+            z-index: 0;
+        }
+
+        .title-text {
+            background: white;
+            padding: 0 15px;
+            font-weight: bold;
+            z-index: 1;
+            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            border: none;
+        }
+
+        .close-box {
+            position: absolute;
+            left: 10px;
+            width: 18px;
+            height: 18px;
+            border: 2px solid black;
+            background: white;
+            z-index: 2;
+            box-shadow: 2px 2px 0 black;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-family: sans-serif;
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+
+        .close-box:active {
+            background: black;
+            color: white;
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .window-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .status-strip {
+            border: 2px solid black;
+            background: #f0f0f0;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .status-strip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-actions {
+            display: flex;
+        }
+
+        .status-actions > * + * {
+            margin-left: 5px;
+        }
+
+        .sys-btn {
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: bold;
+            border: 2px solid black;
+            background: white;
+            padding: 6px 9px;
+            box-shadow: 2px 2px 0 black;
+            cursor: pointer;
+        }
+
+        .sys-btn:active {
+            background: black;
+            color: white;
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .sys-btn.active {
+            background: black;
+            color: white;
+        }
+
+        .question-panel {
+            border: 2px solid black;
+            padding: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .question-panel .q-btn {
+            margin: 3px;
+            padding: 7px 8px;
+            font-size: 0.75rem;
+            min-height: 48px;
+        }
+
+        .q-btn.asked {
+            background: #ddd;
+            color: #555;
+            box-shadow: none;
+            border-color: #777;
+        }
+
+        /* Inline-block rather than CSS Grid: QtWebKit 538.1 (Kobo legacy)
+           has no usable grid implementation, and the old box model turned the
+           4x4 board into three clipped columns. */
+        #guess-board {
+            display: block;
+            width: 100%;
+            font-size: 0;
+        }
+
+        .character {
+            display: inline-block;
+            width: 24%;
+            margin: 0 0.5% 6px;
+            vertical-align: top;
+            border: 2px solid black;
+            background: white;
+            padding: 3px;
+            cursor: pointer;
+            text-align: center;
+            position: relative;
+            min-height: 92px;
+            font-size: 0.72rem;
+        }
+
+        .character:active {
+            background: #ddd;
+        }
+
+        .character svg {
+            display: block;
+            width: 100%;
+            max-width: 66px;
+            height: auto;
+            margin: 0 auto;
+        }
+
+        .character .char-name {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: bold;
+            line-height: 1.1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .character.out {
+            opacity: 0.35;
+            background: #eee;
+        }
+
+        .character.out::after {
+            content: "X";
+            position: absolute;
+            top: 0;
+            right: 3px;
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: black;
+        }
+
+        .character.secret {
+            background: black;
+            color: white;
+            opacity: 1;
+        }
+
+        .character.secret::after {
+            content: "";
+        }
+
+        .hint {
+            font-size: 0.78rem;
+            color: #555;
+            margin: 0 0 8px 0;
+            line-height: 1.35;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .modal-box {
+            background: white;
+            border: 2px solid black;
+            box-shadow: 4px 4px 0 black;
+            width: 300px;
+            max-width: 85vw;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid black;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .modal-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .modal-actions > * {
+            margin: 4px;
+        }
+
+        @media (max-width: 520px) {
+            .character {
+                width: 24%;
+                margin: 0 0.5% 4px;
+                min-height: 78px;
+                padding: 2px;
+            }
+
+            .character .char-name {
+                font-size: 0.62rem;
+            }
+
+            .question-panel .q-btn {
+                font-size: 0.68rem;
+                padding: 5px 6px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="js/system-dialog.css?v=5">
+    <!-- seo:begin (generated by scripts/seo-inject.js - edit scripts/seo-pages.js) -->
+    <meta name="description" content="Ask yes/no questions to rule people out and guess the secret character. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://rekindle.ink/guesswho">
+    <meta property="og:site_name" content="ReKindle">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Guess Who? – Find the secret character | ReKindle">
+    <meta property="og:description" content="Ask yes/no questions to rule people out and guess the secret character. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta property="og:url" content="https://rekindle.ink/guesswho">
+    <meta property="og:image" content="https://rekindle.ink/preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ReKindle - a dashboard OS for Kindle and e-ink readers">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Guess Who? – Find the secret character | ReKindle">
+    <meta name="twitter:description" content="Ask yes/no questions to rule people out and guess the secret character. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta name="twitter:image" content="https://rekindle.ink/preview.png">
+    <style>.rk-seo-h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}</style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Guess Who?","url":"https://rekindle.ink/guesswho","applicationCategory":"GameApplication","operatingSystem":"Kindle, Kobo, Android, iOS, web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Ask yes/no questions to rule people out and guess the secret character. Play free on Kindle, Kobo and other e-ink readers.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"ReKindle","url":"https://rekindle.ink/"},"publisher":{"@type":"Organization","name":"ReKindle","url":"https://rekindle.ink/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ReKindle","item":"https://rekindle.ink/"},{"@type":"ListItem","position":2,"name":"Guess Who?","item":"https://rekindle.ink/guesswho"}]}]}</script>
+    <!-- seo:end -->
+</head>
+
+<body>
+    <!-- seo:h1 --><h1 class="rk-seo-h1">Guess Who?</h1><!-- /seo:h1 -->
+
+    <div class="window">
+        <div class="title-bar">
+            <div class="title-stripes"></div>
+            <div class="close-box" onclick="window.location.href='index'">X</div>
+            <span class="title-text" data-i18n="guesswho.title">Guess Who?</span>
+        </div>
+
+        <div class="window-content">
+            <div class="status-strip">
+                <span id="status-text">Pick a question to narrow the board.</span>
+                <span class="status-actions">
+                    <button type="button" class="sys-btn" id="guess-btn" onclick="toggleGuessMode()"
+                        data-i18n="guesswho.btn.guess">Guess</button>
+                    <button type="button" class="sys-btn" onclick="startGame()"
+                        data-i18n="guesswho.btn.new">New</button>
+                </span>
+            </div>
+
+            <p class="hint" data-i18n="guesswho.hint">
+                The genie picked one of these people. Ask yes/no questions to rule people out; when you are ready,
+                press Guess and tap the suspect.
+            </p>
+
+            <div class="question-panel" id="question-panel"></div>
+            <div id="guess-board" aria-label="Characters"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="result-overlay">
+        <div class="modal-box">
+            <div class="modal-title" id="result-title">Solved!</div>
+            <p id="result-text" style="font-size:0.9rem;line-height:1.4;"></p>
+            <div class="modal-actions">
+                <button type="button" class="sys-btn" onclick="closeResult(); startGame();"
+                    data-i18n="guesswho.btn.play_again">Play Again</button>
+                <button type="button" class="sys-btn" onclick="closeResult()"
+                    data-i18n="guesswho.btn.close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="theme.js?v=37"></script>
+    <script src="js/i18n.js?v=6"></script>
+    <script>
+        function gwT(key, fallback) {
+            if (typeof window.t === 'function') return window.t(key, fallback);
+            return fallback || key;
+        }
+
+        // Nine yes/no attributes. The 16 characters below have unique
+        // combinations, so asking every question always identifies one person.
+        var QUESTIONS = [
+            { key: 'glasses', label: 'Glasses?' },
+            { key: 'hat', label: 'Hat?' },
+            { key: 'beard', label: 'Beard?' },
+            { key: 'mustache', label: 'Mustache?' },
+            { key: 'earrings', label: 'Earrings?' },
+            { key: 'blonde', label: 'Blonde hair?' },
+            { key: 'red', label: 'Red hair?' },
+            { key: 'white', label: 'White hair?' },
+            { key: 'bald', label: 'Bald?' }
+        ];
+
+        var CHARACTERS = [
+            { id: 'alex', name: 'Alex', glasses: true, hair: 'black' },
+            { id: 'bea', name: 'Bea', hat: true, hair: 'blonde' },
+            { id: 'carlo', name: 'Carlo', beard: true, mustache: true, hair: 'black' },
+            { id: 'dina', name: 'Dina', earrings: true, hair: 'red' },
+            { id: 'eli', name: 'Eli', bald: true, glasses: true, mustache: true },
+            { id: 'faye', name: 'Faye', hair: 'blonde', earrings: true },
+            { id: 'gus', name: 'Gus', hat: true, beard: true, hair: 'black' },
+            { id: 'hana', name: 'Hana', glasses: true, earrings: true, hair: 'black' },
+            { id: 'ivan', name: 'Ivan', mustache: true, bald: true },
+            { id: 'jo', name: 'Jo', hat: true, hair: 'red' },
+            { id: 'kai', name: 'Kai', glasses: true, hat: true, hair: 'black' },
+            { id: 'lena', name: 'Lena', glasses: true, hair: 'blonde' },
+            { id: 'milo', name: 'Milo', beard: true, glasses: true, hair: 'black' },
+            { id: 'nina', name: 'Nina', earrings: true, hair: 'white' },
+            { id: 'omar', name: 'Omar', hat: true, mustache: true, bald: true },
+            { id: 'pia', name: 'Pia', glasses: true, earrings: true, hair: 'red' }
+        ];
+
+        var secret = null;
+        var candidates = [];
+        var asked = {};
+        var questionsAsked = 0;
+        var wrongGuesses = 0;
+        var guessMode = false;
+        var over = false;
+
+        function hasAttr(person, key) {
+            if (key === 'blonde') return person.hair === 'blonde';
+            if (key === 'red') return person.hair === 'red';
+            if (key === 'white') return person.hair === 'white';
+            if (key === 'bald') return person.hair === 'bald' || person.bald === true;
+            return !!person[key];
+        }
+
+        function hairMarkup(person) {
+            var hair = person.hair;
+            if (hair === 'bald') return '';
+            if (hair === 'black') {
+                return '<path d="M7 25 C7 11 33 11 33 25 L29 25 C29 16 11 16 11 25 Z" fill="black" stroke="black" stroke-width="1"/>';
+            }
+            if (hair === 'red') {
+                return '<path d="M7 25 C7 11 33 11 33 25 L29 25 C29 16 11 16 11 25 Z" fill="#777" stroke="black" stroke-width="1"/>' +
+                    '<path d="M12 18 L17 14 M18 17 L23 13 M24 17 L29 14" stroke="black" stroke-width="1"/>';
+            }
+            if (hair === 'white') {
+                return '<path d="M7 25 C7 11 33 11 33 25 L29 25 C29 16 11 16 11 25 Z" fill="white" stroke="black" stroke-width="2"/>' +
+                    '<path d="M12 18 L16 15 M18 17 L22 14 M24 18 L28 15" stroke="black" stroke-width="1"/>';
+            }
+            return '<path d="M7 25 C7 11 33 11 33 25 L29 25 C29 16 11 16 11 25 Z" fill="white" stroke="black" stroke-width="1.5"/>' +
+                '<circle cx="14" cy="18" r="0.8" fill="black"/><circle cx="20" cy="16" r="0.8" fill="black"/><circle cx="26" cy="18" r="0.8" fill="black"/>';
+        }
+
+        function faceSvg(person) {
+            var out = '<svg viewBox="0 0 40 46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+            // Hair and hat sit behind/over the face.
+            out += hairMarkup(person);
+            if (person.hat) {
+                out += '<path d="M6 17 L34 17 L31 8 L9 8 Z" fill="white" stroke="black" stroke-width="2"/>' +
+                    '<path d="M4 18 L36 18" stroke="black" stroke-width="2"/>';
+            }
+            out += '<circle cx="20" cy="26" r="11" fill="white" stroke="black" stroke-width="2"/>';
+            if (person.beard) {
+                out += '<path d="M10 29 Q11 40 20 40 Q29 40 30 29 Q27 36 20 36 Q13 36 10 29 Z" fill="#888" stroke="black" stroke-width="1"/>';
+            }
+            if (person.mustache) {
+                out += '<path d="M14 31 Q20 28 26 31 Q23 34 20 32 Q17 34 14 31 Z" fill="black"/>';
+            }
+            out += '<circle cx="16" cy="25" r="1.4" fill="black"/>' +
+                '<circle cx="24" cy="25" r="1.4" fill="black"/>' +
+                '<path d="M16 32 Q20 35 24 32" fill="none" stroke="black" stroke-width="1.5"/>';
+            if (person.glasses) {
+                out += '<circle cx="16" cy="25" r="4" fill="none" stroke="black" stroke-width="1.5"/>' +
+                    '<circle cx="24" cy="25" r="4" fill="none" stroke="black" stroke-width="1.5"/>' +
+                    '<path d="M20 25 H20 M12 24 L8 22 M28 24 L32 22" stroke="black" stroke-width="1.5"/>';
+            }
+            if (person.earrings) {
+                out += '<circle cx="8" cy="30" r="1.6" fill="black"/><circle cx="32" cy="30" r="1.6" fill="black"/>';
+            }
+            out += '</svg>';
+            return out;
+        }
+
+        function renderBoard() {
+            var board = document.getElementById('guess-board');
+            board.innerHTML = '';
+            CHARACTERS.forEach(function (person) {
+                var card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'character';
+                card.setAttribute('data-id', person.id);
+                if (candidates.indexOf(person) === -1) card.classList.add('out');
+                if (over && secret && person.id === secret.id) card.classList.add('secret');
+                card.innerHTML = faceSvg(person) + '<span class="char-name">' + person.name + '</span>';
+                card.onclick = function () { selectCharacter(person); };
+                board.appendChild(card);
+            });
+        }
+
+        function renderQuestions() {
+            var panel = document.getElementById('question-panel');
+            panel.innerHTML = '';
+            QUESTIONS.forEach(function (question, index) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sys-btn q-btn' + (asked[question.key] ? ' asked' : '');
+                btn.textContent = question.label;
+                btn.disabled = !!asked[question.key] || over;
+                btn.onclick = function () { askQuestion(index); };
+                panel.appendChild(btn);
+            });
+        }
+
+        function setStatus(text) {
+            var el = document.getElementById('status-text');
+            if (el) el.textContent = text;
+        }
+
+        function remaining() {
+            return candidates.length;
+        }
+
+        function startGame() {
+            secret = CHARACTERS[Math.floor(Math.random() * CHARACTERS.length)];
+            candidates = CHARACTERS.slice();
+            asked = {};
+            questionsAsked = 0;
+            wrongGuesses = 0;
+            guessMode = false;
+            over = false;
+            var guessBtn = document.getElementById('guess-btn');
+            if (guessBtn) {
+                guessBtn.classList.remove('active');
+                guessBtn.textContent = gwT('guesswho.btn.guess', 'Guess');
+            }
+            setStatus(gwT('guesswho.msg.start', 'Pick a question to narrow the board.'));
+            renderQuestions();
+            renderBoard();
+            closeResult();
+        }
+
+        function askQuestion(index) {
+            if (over) return;
+            var question = QUESTIONS[index];
+            if (!question || asked[question.key]) return;
+            var answer = hasAttr(secret, question.key);
+            asked[question.key] = true;
+            questionsAsked++;
+            candidates = candidates.filter(function (person) {
+                return hasAttr(person, question.key) === answer;
+            });
+            if (guessMode) setGuessMode(false);
+            setStatus(gwT('guesswho.msg.answer', 'Answer: ${answer}. ${count} people left.')
+                .replace('${answer}', answer ? gwT('guesswho.answer.yes', 'Yes') : gwT('guesswho.answer.no', 'No'))
+                .replace('${count}', String(candidates.length)));
+            renderQuestions();
+            renderBoard();
+            if (candidates.length === 1 && !over) {
+                setStatus(gwT('guesswho.msg.one_left', 'Only ${name} is left. Press Guess and tap them.')
+                    .replace('${name}', candidates[0].name));
+            }
+            if (candidates.length === 0) {
+                // Should not happen with unique attributes, but never leave the
+                // player with an unusable board.
+                setStatus(gwT('guesswho.msg.no_candidates', 'No one matches. Start a new game.'));
+            }
+        }
+
+        function setGuessMode(on) {
+            guessMode = !!on;
+            var btn = document.getElementById('guess-btn');
+            if (!btn) return;
+            if (guessMode) {
+                btn.classList.add('active');
+                btn.textContent = gwT('guesswho.btn.guessing', 'Pick a person');
+                setStatus(gwT('guesswho.msg.guess', 'Tap the person you think it is.'));
+            } else {
+                btn.classList.remove('active');
+                btn.textContent = gwT('guesswho.btn.guess', 'Guess');
+            }
+        }
+
+        function toggleGuessMode() {
+            if (over) return;
+            if (remaining() === 0) return;
+            setGuessMode(!guessMode);
+        }
+
+        function selectCharacter(person) {
+            if (over) return;
+            if (!guessMode) {
+                setStatus(gwT('guesswho.msg.press_guess', 'Press Guess, then tap the person you suspect.'));
+                return;
+            }
+            if (candidates.indexOf(person) === -1) {
+                setStatus(gwT('guesswho.msg.already_out', '${name} is already ruled out. Pick someone else.')
+                    .replace('${name}', person.name));
+                return;
+            }
+            if (person.id === secret.id) {
+                over = true;
+                setGuessMode(false);
+                renderBoard();
+                var bestKey = 'rekindle_guesswho_best';
+                var best = 0;
+                try { best = parseInt(localStorage.getItem(bestKey) || '0', 10) || 0; } catch (e) { best = 0; }
+                var score = questionsAsked + wrongGuesses;
+                var isBest = !best || score < best;
+                if (isBest) {
+                    try { localStorage.setItem(bestKey, String(score)); } catch (e) { }
+                }
+                showResult(gwT('guesswho.msg.win_title', 'You found them!'),
+                    gwT('guesswho.msg.win', 'It was ${name}. ${questions} question(s) and ${wrong} wrong guess(es).${best}')
+                        .replace('${name}', person.name)
+                        .replace('${questions}', String(questionsAsked))
+                        .replace('${wrong}', String(wrongGuesses))
+                        .replace('${best}', isBest ? ' New best score!' : ''));
+                return;
+            }
+            wrongGuesses++;
+            candidates = candidates.filter(function (p) { return p.id !== person.id; });
+            setStatus(gwT('guesswho.msg.wrong', 'Not ${name}. Keep asking questions.')
+                .replace('${name}', person.name));
+            renderBoard();
+            if (candidates.length === 1) {
+                setStatus(gwT('guesswho.msg.one_left', 'Only ${name} is left. Press Guess and tap them.')
+                    .replace('${name}', candidates[0].name));
+            }
+        }
+
+        function showResult(title, text) {
+            var overlay = document.getElementById('result-overlay');
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-text').textContent = text;
+            overlay.style.display = 'flex';
+        }
+
+        function closeResult() {
+            document.getElementById('result-overlay').style.display = 'none';
+        }
+
+        window.onload = function () {
+            if (window.rekindleApplyWallpaper) window.rekindleApplyWallpaper();
+            startGame();
+        };
+    </script>
+    <script src="js/dialog-enhance.js?v=2"></script>
+</body>
+
+</html>
