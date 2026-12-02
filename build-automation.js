@@ -40,7 +40,9 @@ const ignoreList = [
     'firebase-functions', 'firebase-social.json',
     // Akinator relay backend (Node container, deployed to Northflank — never
     // static-hosted; it also carries package.json/node_modules).
-    'akinator-service'
+    'akinator-service',
+    // Self-hosting artifacts (Docker build context), not website assets.
+    'Dockerfile', '.dockerignore', 'docker-compose.yml', 'docker'
 ];
 
 // Credential scanning is shared with scripts/deploy-guard.js (which npm run
