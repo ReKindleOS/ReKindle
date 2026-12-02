@@ -71,7 +71,10 @@ const BLOCKED = [
     'example . me',
     'my-site.it',
     'alice123.me',
-    'user@example.me'
+    'user@example.me',
+    /* Host-shaped labels with a strong TLD and no dot. */
+    'my-site,io',
+    'build-42,io'
 ];
 
 /* Ordinary chat that must not be rejected. */
@@ -131,7 +134,27 @@ const ALLOWED = [
     /* A sentence period ends the hostname run, whatever word follows. */
     'I opened the app. app crashed',
     '@alice123. app is down',
-    'hello... me too'
+    'hello... me too',
+    /* Prose that the old heuristics turned into links (reported repeatedly
+       between 2026-11-09 and 2026-12-01: "it thinks everything is a link").
+       Numbers/ordinals followed by a comma and a TLD-shaped word, slashes
+       after "app"/"site", hyphenated adjectives and quoted app names are all
+       ordinary chat. */
+    '1st, it always says draw a bigger circle',
+    'legally 15, it just says my country is not supported',
+    'I have 2, it is fine',
+    'Add a Rekindle FAQ app/feature for everyone.',
+    'I would love a language learning app/site on my kindle',
+    'this app/game is great',
+    'jogos online com amigos',
+    'jogarem com monstros',
+    'preciso de chat com brasileiros',
+    'Add a "Announcements" app.',
+    'Add a "Forms" or "Quiz" app',
+    '2 player multiplayer (online) games',
+    'I paid 15$ a month for this',
+    'self-made app is great',
+    'white-black this is my first suggestion'
 ];
 
 (async () => {

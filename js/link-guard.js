@@ -51,6 +51,20 @@
         post: 1, cat: 1, bit: 1, tv: 1
     };
 
+    // TLDs that are safe to accept from an obfuscated (comma/bracket/quote)
+    // run. The word-like TLDs above are deliberately absent: "1st, it",
+    // "\"Announcements\" app" and "15, to" are prose, not links. Real domains
+    // written with those endings are caught by the dotted check or a hosting
+    // suffix.
+    var STRONG_TLDS = {
+        com: 1, net: 1, org: 1, io: 1, co: 1, edu: 1, gov: 1, mil: 1, int: 1,
+        biz: 1, xyz: 1, cc: 1, ws: 1, nu: 1, gg: 1, vc: 1, ly: 1,
+        uk: 1, au: 1, ca: 1, de: 1, fr: 1, jp: 1, cn: 1, kr: 1, ru: 1, br: 1,
+        mx: 1, es: 1, nl: 1, se: 1, fi: 1, dk: 1, pl: 1, cz: 1, ch: 1,
+        pt: 1, ie: 1, nz: 1, za: 1, sg: 1, hk: 1, tw: 1, th: 1, vn: 1,
+        ph: 1, crypto: 1, eth: 1
+    };
+
     // Hosting platforms used for throwaway competing sites. A pair of labels
     // matching one of these is a host even when every separator is a space
     // ("netlify app", "discord gg").
@@ -85,6 +99,11 @@
         s = s.replace(/\s+dot\s+/gi, GAP_MARK);
         // Zero-width / soft-hyphen characters used to split words.
         s = s.replace(/[\u200B-\u200D\u2060\uFEFF\u00AD\u180E]/g, '');
+        // A missing space after a full stop ("sent.It would", "world.It is")
+        // is sentence punctuation, not a domain. Restore the space before the
+        // text is lowercased, while the capital letter still identifies a new
+        // sentence.
+        s = s.replace(/([.!?])([A-Z])/g, '$1 $2');
         return s.toLowerCase();
     }
 
@@ -95,6 +114,11 @@
     //   space   - whitespace only
     //   obf     - commas, brackets, colons, pipes, ... (URL obfuscation)
     function gapKind(gap) {
+        // Quotes are punctuation around a word, not URL obfuscation. Treat
+        // them as spaces so `"Announcements" app` is two ordinary words
+        // instead of a quoted hostname (reported 2026-11-14: "fix chat all
+        // things are links").
+        gap = String(gap || '').replace(/["'\u2018\u2019\u201C\u201D\u00AB\u00BB`]/g, ' ');
         if (!gap) return 'glued';
         if (/[\/\\?&#=]/.test(gap)) return 'break';
         if (gap.indexOf(GAP_MARK) !== -1) {
@@ -154,20 +178,23 @@
         return runs;
     }
 
-    // Extra evidence that a run is a hostname rather than prose.
-    function hostSignal(labels, tailSlash) {
+    // A known hosting pair anywhere in the window ("netlify app",
+    // "discord gg") is decisive even without punctuation.
+    function hasHostSuffix(labels) {
         for (var i = 0; i < labels.length - 1; i++) {
-            if (/[0-9]/.test(labels[i]) || labels[i].indexOf('-') !== -1) return true;
-        }
-        if (labels[0] === 'www') return true;
-        if (tailSlash) return true;
-        for (var j = 0; j < labels.length - 1; j++) {
-            if (HOST_SUFFIXES[labels[j] + '.' + labels[j + 1]]) return true;
+            if (HOST_SUFFIXES[labels[i] + '.' + labels[i + 1]]) return true;
         }
         return false;
     }
 
-    function windowIsLink(labels, kinds, tailSlash, mentions) {
+    function hasDomainSignal(labels) {
+        for (var i = 0; i < labels.length - 1; i++) {
+            if (/[0-9]/.test(labels[i]) || labels[i].indexOf('-') !== -1) return true;
+        }
+        return false;
+    }
+
+    function windowIsLink(labels, kinds, atEnd, mentions) {
         var n = labels.length;
         var last = labels[n - 1];
         if (!TLD_RE.test(last)) return false;
@@ -191,40 +218,34 @@
         // keeps its historical sentence-boundary behaviour.
         if (allDot) return false;
 
-        var signal = hostSignal(labels, tailSlash);
+        // A hosting suffix or "www" is enough on its own, even mid-sentence.
+        if (hasHostSuffix(labels) || labels[0] === 'www') return true;
 
-        if (allSpace) {
-            // Space-separated text is much more likely to be a sentence than a
-            // hostname, so a bare digit ("I have 2 app ideas", "room 5 net",
-            // "2026 app") is not enough. Hyphens, "www", a hosting suffix
-            // ("netlify app") or a trailing slash still are.
-            var hostSuffix = false;
-            for (var hi = 0; hi < labels.length - 1; hi++) {
-                if (HOST_SUFFIXES[labels[hi] + '.' + labels[hi + 1]]) { hostSuffix = true; break; }
-            }
-            if (hostSuffix || labels[0] === 'www' || tailSlash) return true;
-            var hasHyphen = false;
-            for (var hj = 0; hj < labels.length - 1; hj++) {
-                if (labels[hj].indexOf('-') !== -1) { hasHyphen = true; break; }
-            }
-            if (n === 2) {
-                if (hasHyphen) return true;
-                // "example com" (but not "the app" / "great net" / "100 com").
-                return /^(?:com|net|org)$/.test(last) &&
-                    labels[0].length >= 5 && !WORD_TLDS[last];
-            }
-            return hasHyphen;
-        }
+        // Everything below describes a bare "word word tld" shape, which is
+        // also how ordinary sentences look. Only the end of the run is safe:
+        // "visit example com" (com ends the message) is a link, while
+        // "jogos online com amigos" (com is followed by another word) is not.
+        if (!atEnd) return false;
 
-        // Comma / bracket / "dot" split.
+        // A digit or hyphen in the earlier labels makes the run host-shaped
+        // ("my-site com", "alice123.net"), but only for real TLDs: "2 app",
+        // "1st, it and" and "15, to" are prose.
+        if (hasDomainSignal(labels) && STRONG_TLDS[last] && !WORD_TLDS[last]) return true;
+
         if (n === 2) {
-            if (signal) return true;
-            if (WORD_TLDS[last]) return false;
-            var left = labels[0];
-            return /[0-9]/.test(left) || left.indexOf('-') !== -1 || left.length >= 5;
+            if (labels[0].length < 4 || WORD_TLDS[last]) return false;
+            if (allSpace) {
+                // "visit example com" (but not "the app" / "great net" /
+                // "I love this online").
+                return /^(?:com|net|org)$/.test(last);
+            }
+            // "example,com" / "my site is example,com" / "example-1,io".
+            return STRONG_TLDS[last];
         }
-        if (WORD_TLDS[last] && !signal) return false;
-        return true;
+
+        // Three or four bare labels are only a link with a host signal (handled
+        // above) or a hosting suffix; otherwise they are a sentence.
+        return false;
     }
 
     function runIsLink(run) {
@@ -237,7 +258,7 @@
                 if (windowIsLink(
                     run.labels.slice(start, end + 1),
                     run.gaps.slice(start, end),
-                    run.slash && end === n - 1,
+                    end === n - 1,
                     run.mentions.slice(start, end + 1)
                 )) {
                     return true;
@@ -276,6 +297,16 @@
             if (gapAfter && !gapBefore) {
                 if (left === 'www') return true;
                 continue;
+            }
+            // "do .mobi(Amazon), .epub(Kobo)": a file extension is preceded by
+            // a space and a short ordinary word, so it is not a hostname.
+            if (gapBefore && !gapAfter && !signal && left.length < 4) continue;
+            // A word-like TLD followed by more prose ("emojis.it would",
+            // "example.me now") is a missing space after a full stop. A real
+            // domain ends the sentence, has a path, or has a host signal.
+            if (wordTld && !signal) {
+                var rest = t.slice(m.index + m[0].length);
+                if (/^\s*[a-z0-9]/i.test(rest)) continue;
             }
             if (!wordTld) return true;
             if (signal) return true;

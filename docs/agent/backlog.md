@@ -665,6 +665,19 @@ and login; `defer` on every analytics tag and the Google API loader; `scripts/te
    A real Kindle (and a Kobo) number for first paint and repeat navigation would tell us whether to
    keep going down this list at all.
 
+## 2026-12-03 · GitHub issues + Suggestions triage
+
+| Source | Status | Notes |
+| :--- | :--- | :--- |
+| GitHub #29 — periods/punctuation flagged as links | **Fixed** | `js/link-guard.js` + worker mirror rewrite; see [link-blocking.md](link-blocking.md#2026-12-03-false-positive-sweep-github-29-suggestion-reports). Cache bumped to `v6` on all four social pages. |
+| GitHub #29 — old pixel art opens blank | **Fixed (client)** | `pixel.html` loader never opens a blank editor without data; KindleChat gallery always settles a tap. See [pixel-art.md](pixel-art.md). |
+| GitHub #30 — Docker container | **Added** | Root `Dockerfile` (Node 22 build → nginx), `docker/nginx.conf` (extensionless URLs), `.dockerignore`, `docker-compose.yml`, README section. Not built in CI yet; no Docker daemon in this environment. |
+| GitHub #28 — KOReader plugin | **Out of scope** | Needs a KOReader-side plugin/maintainer; ReKindle only exposes a web app. Close with an explanation when convenient. |
+| GitHub #26 — Kobo Clara/Libra unusable on legacy | **Open** | Legacy `index.html` renders at 732×762 and 1072×1448 in the WebKit harness (apps, tabs, language prompt, closing the prompt all work), so this is device-specific or a stale-deploy/cache report. Ask the reporters to open `/probe` on the device and send the UA/XHR/CSS rows. Also confirm `legacy.rekindle.ink` serves the current `_deploy/legacy` (the live HTML is newer than the local Nov 27 build). |
+| Suggestion `-P7ljJysNId561McKZdZ` — Akinator stopped working | **Fixed in code; redeploy + env** | `POST https://p01--akinator--lcgj9cjkcx8q.code.run/` returned `{"error":"upstream_blocked"}` because Cloudflare blocks the code.run egress. The relay now falls back to Akinator's non-Cloudflare front (`AKINATOR_TRANSPORT=front`, default front `https://au.akinator.com`) while keeping the language Host header; 17 of the 19 supported languages start and answer through it (`uk`/`vn` still redirect). **Deployed 2026-12-03 22:41 UTC**; live `/healthz` reports `mode:"auto"`, `preferFront:true`, and a start request returns a session. 17 of 19 supported languages work live (`uk`/`vn` are redirected to `en` by Akinator itself and return 405). See [integrations.md](integrations.md) and `akinator-service/README.md`. |
+| Suggestion `-P7UOU2UvPnkpGsxB4Un` — "web browser doesnt work" | **Not reproducible** | Reader worker extracts `example.com` and DDG search returns results for most queries; `/search` occasionally returns `[]` when DuckDuckGo serves its bot page to the Workers egress. A lite/alternate search fallback is a possible follow-up. |
+| Suggestion `-P7INVPHvX88Q9-BIZlK` — "i still cant chat" for a month | **Needs the user's URL/uid** | Generic outage text means a transport/CORS failure, not a moderation rejection. Likely their origin/host is outside the worker `ALLOWED_ORIGINS` or their ISP blocks `*.workers.dev`; both survive alt accounts. Ask for the exact URL and the browser console/network status. |
+
 ## 2026-11-24 · Suggestions problem sweep
 
 Open **Problem** rows on the board after the 2026-11-10 triage. Each fix is documented in its

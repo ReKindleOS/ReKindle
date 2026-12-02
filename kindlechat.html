@@ -2126,7 +2126,7 @@
     <script src="js/emoji-render.js?v=1"></script>
     <script src="bad_words.js?v=4"></script>
     <script src="js/promo-ban.js?v=1"></script>
-    <script src="js/link-guard.js?v=5"></script>
+    <script src="js/link-guard.js?v=6"></script>
     <script src="js/social-endpoints.js?v=1"></script>
     <script src="js/spam-guard.js?v=2"></script>
     <script src="js/reply-text.js?v=1"></script>
@@ -5178,11 +5178,18 @@
                 return function () { openGalleryItem(id); };
             })(msgId);
 
+            // An index row without a thumbnail (legacy entries, or a failed art
+            // render) used to emit <img src=""> and leave a blank square. Show
+            // a visible placeholder instead so the tile is still tappable.
+            var thumbHtml = thumb
+                ? '<img src="' + escapeHtml(thumb) + '" class="gallery-thumb" alt="">'
+                : '<div class="gallery-thumb" style="display:flex;align-items:center;justify-content:center;font-size:2rem;color:#999;">?</div>';
+
             item.innerHTML = '<div style="display:flex; align-items:center; width:100%; margin-bottom:6px;">' +
                 '<canvas id="' + avatarId + '" width="32" height="32" style="width:32px; height:32px; border:2px solid black; margin-right:8px; flex-shrink:0; image-rendering:pixelated; image-rendering:crisp-edges; background:white;"></canvas>' +
                 '<span class="gallery-author" style="margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + authorName + '</span>' +
                 '</div>' +
-                '<img src="' + escapeHtml(thumb) + '" class="gallery-thumb" alt="">' +
+                thumbHtml +
                 '<div class="gallery-info">' +
                 '<span class="gallery-type">' + typeLabel + '</span>' +
                 (timeStr ? ' <span style="color:#666;">' + timeStr + '</span>' : '') +
@@ -5218,26 +5225,55 @@
             });
         }
 
+        function galleryIndexEntry(msgId) {
+            for (var i = 0; i < galleryState.items.length; i++) {
+                // galleryState.items rows are { id, data } wrappers.
+                if (galleryState.items[i].id === msgId) return galleryState.items[i].data || null;
+            }
+            return null;
+        }
+
+        function showGalleryArtUnavailable() {
+            showModal((window.t ? window.t('kindlechat.gallery.deleted', 'This art is no longer available.') : 'This art is no longer available.'));
+        }
+
         function openGalleryItem(msgId) {
             // Fetch the full message to show the large pixel art or play the flipbook
             generalChatRef.child(msgId).once('value').then(function (snap) {
                 var msg = snap.val();
                 if (!msg) {
                     // Message was deleted; show a hint
-                    showModal((window.t ? window.t('kindlechat.gallery.deleted', 'This art is no longer available.') : 'This art is no longer available.'));
+                    showGalleryArtUnavailable();
                     return;
                 }
 
-                if (msg.is_pixel_art && msg.pixel_art) {
-                    showPixelArtModal(msg, msgId);
+                if (msg.is_pixel_art) {
+                    // Older index rows can outlive the image field (the worker
+                    // rebuilds it from grid_data now). Fall back to the gallery
+                    // thumbnail rather than opening an empty modal, and say so
+                    // when there is nothing at all - a tap used to do nothing
+                    // and look blank.
+                    if (!msg.pixel_art) {
+                        var entry = galleryIndexEntry(msgId);
+                        if (entry && entry.thumbnail) msg.pixel_art = entry.thumbnail;
+                    }
+                    if (msg.pixel_art) {
+                        showPixelArtModal(msg, msgId);
+                    } else {
+                        showGalleryArtUnavailable();
+                    }
                 } else if (msg.is_flipnote && msg.flipnote_data) {
                     window.flipnoteData = window.flipnoteData || {};
                     window.flipnoteData[msgId] = msg.flipnote_data;
                     window.galleryFlipbookData = msg.flipnote_data;
                     showFlipbookModal(msgId);
+                } else {
+                    // A stale art_index row pointing at a text message/comment.
+                    showGalleryArtUnavailable();
                 }
             })['catch'](function (err) {
                 console.error('Error opening gallery item:', err);
+                showGalleryArtUnavailable();
             });
         }
 

@@ -1362,26 +1362,66 @@
             }
         }
 
+        // A drawing grid is a square array of rows. Old builds/caches stored it
+        // as a JSON string (and a failed parse used to throw), so accept both
+        // shapes and reject anything that is not a grid.
+        function parseStoredGrid(raw) {
+            if (Array.isArray(raw)) return (raw.length && Array.isArray(raw[0])) ? raw : null;
+            if (typeof raw !== 'string' || !raw) return null;
+            try {
+                var parsed = JSON.parse(raw);
+                return (Array.isArray(parsed) && parsed.length && Array.isArray(parsed[0])) ? parsed : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function gridHasInk(gridData) {
+            if (!Array.isArray(gridData)) return false;
+            for (var r = 0; r < gridData.length; r++) {
+                var row = gridData[r];
+                if (!Array.isArray(row)) continue;
+                for (var c = 0; c < row.length; c++) {
+                    if (row[c]) return true;
+                }
+            }
+            return false;
+        }
+
         async function loadDrawingData(id) {
             const key = `pixel_drawing_${id}`;
-            let data = localStorage.getItem(key);
-            if (data) return JSON.parse(data);
+            let localGrid = null;
+            try {
+                localGrid = parseStoredGrid(localStorage.getItem(key));
+            } catch (e) {
+                localGrid = null;
+            }
+
+            // A non-blank local copy is authoritative: it is what the editor
+            // last saved. A blank/missing local copy can be the Kindle cache
+            // cleanup or an old cache entry, so ask Firestore before showing an
+            // empty canvas (report 2026-09-13: "old pixel arts are blank").
+            if (localGrid && gridHasInk(localGrid)) return localGrid;
 
             if (currentUser) {
                 try {
                     const doc = await db.collection('users').doc(currentUser.uid).collection('pixel_drawings').doc(id).get();
                     if (doc.exists) {
-                        data = doc.data().grid;
-                        localStorage.setItem(key, data);
-                        if (doc.data().template) {
-                            try { localStorage.setItem('pixel_template_' + id, doc.data().template); } catch (e) { }
+                        const cloudGrid = parseStoredGrid(doc.data().grid);
+                        if (cloudGrid) {
+                            try { localStorage.setItem(key, JSON.stringify(cloudGrid)); } catch (e) { /* quota */ }
+                            if (doc.data().template) {
+                                try { localStorage.setItem('pixel_template_' + id, doc.data().template); } catch (e) { }
+                            }
+                            // Prefer the cloud copy only when it has ink; an
+                            // intentionally erased drawing stays erased.
+                            if (gridHasInk(cloudGrid) || !localGrid) return cloudGrid;
                         }
-                        return JSON.parse(data);
                     }
-                } catch (e) { console.error(e); }
+                } catch (e) { console.error('Cloud drawing load failed', e); }
             }
 
-            return null;
+            return localGrid;
         }
 
         async function saveDrawingData(id, gridData, tmplId) {
@@ -1696,11 +1736,26 @@
             // Load data
             if (currentGalleryTab === 'my') {
                 let data = await loadDrawingData(id);
-                if (data) {
-                    grid = data;
-                } else {
-                    grid = createGrid(gridSize);
+                if (!data) {
+                    // Never open a blank editor for a drawing whose data is
+                    // gone: that looked like the art had been erased. Say so
+                    // instead (report 2026-09-13).
+                    showModal(window.t('pixel.status.load_failed', "This drawing could not be loaded. It may not have synced to this device yet."));
+                    currentDrawingId = null;
+                    return;
                 }
+
+                // Manifest rows written before `size` was stored fall back to
+                // 32, which draws only part of a 16x16/64x64 grid. Infer the
+                // real size from the stored grid and heal the row.
+                if (data.length === 16 || data.length === 32 || data.length === 64) {
+                    if (!item.size) {
+                        item.size = data.length;
+                        saveManifest();
+                    }
+                    if (gridSize !== data.length) gridSize = data.length;
+                }
+                grid = data;
 
                 // Upgrade previews saved by older builds from the editor canvas.
                 if (refreshDrawingThumbnail(item)) saveManifest();

@@ -23,6 +23,20 @@ Firmware 5.16.4+ can run ReKindle with **no Kindle interface and no browser chro
 *   The stock browser rejects direct `.sh`/`.txt` downloads as **Invalid file type**; KPM or USB is required.
 *   Source and recovery scripts: [`kindle/`](kindle/)
 
+### Self-hosting (Docker)
+
+A `Dockerfile` builds the same static bundle that Cloudflare Pages deploys and serves it with nginx, including the extensionless URLs (`/settings`, `/kindlechat`, …) the app links to.
+
+```bash
+docker build -t rekindle .
+docker run --rm -p 8080:80 rekindle
+# open http://localhost:8080
+```
+
+Or with Compose: `docker compose up --build`.
+
+The image is front-end only. Accounts, sync, moderation, mail and the Akinator relay stay on their existing Firebase / Cloudflare / Northflank services; point the app at your own projects if you want a fully private instance. Local credentials (`service-account*.json`, `.env`) are excluded by `.dockerignore` and are never copied into the build context.
+
 ## Gallery
 
 <p align="center">

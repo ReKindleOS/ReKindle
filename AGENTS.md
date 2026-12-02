@@ -31,6 +31,7 @@ Only this file is injected automatically. The docs below are **not** in the agen
 | [moderation-reports.md](docs/agent/moderation-reports.md) | `js/reports.js`, report buttons, `/reports` data model, owner-only console |
 | [integrations.md](docs/agent/integrations.md) | Akinator, NRL scores, comics / Internet Archive, Gutenberg / Standard Ebooks (Reader tabs), Reddit relay |
 | [avatars.md](docs/agent/avatars.md) | `drawAvatar()`, `user_cards`, pixel-art avatars, grayscale values, ReKindle+ gradient gate |
+| [pixel-art.md](docs/agent/pixel-art.md) | `pixel.html` data loading, KindleChat gallery/`art_index` |
 | [display-names.md](docs/agent/display-names.md) | Usernames vs display names, case, handle lookups |
 | [visual-audit.md](docs/agent/visual-audit.md) | No-focus WebKit screenshot harness, visual review, System 7 checklist |
 | [dark-mode.md](docs/agent/dark-mode.md) | `theme.js` dark mode, scrims, `.keep-white`, dark-mode audits |

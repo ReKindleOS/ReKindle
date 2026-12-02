@@ -49,11 +49,12 @@ family:
 2.  **Legacy checks** still run first: protocol (`http`, `https`, `hxxp`,
     spaced letters), `www.`, dotted domain, dotted IP.
 3.  **Label runs:** every run of hostname labels (`[a-z0-9-]+`) joined by
-    dot-like separators is walked. A slash/query ends the host (a trailing
-    slash counts as a host signal). A label directly after `@` is an
-    **@mention**, and a window containing one is never treated as a domain:
-    `"@alice123 no way"` and `"@alice123 app is down"` used to be rejected
-    because the numeric handle looked like a host signal (fixed 2026-11-10).
+    dot-like separators is walked. A slash/query ends the host (it no longer
+    counts as a host signal by itself - that turned `"app/feature"` into a
+    link). A label directly after `@` is an **@mention**, and a window
+    containing one is never treated as a domain: `"@alice123 no way"` and
+    `"@alice123 app is down"` used to be rejected because the numeric handle
+    looked like a host signal (fixed 2026-11-10).
 4.  **A window (2–4 labels) is a link** when its last label is a TLD *and* it
     looks like a host, not a sentence:
     *   real dots → **sentence punctuation is not a domain** (fixed
@@ -62,27 +63,62 @@ family:
         crashed") ends the run, so the old false positives are gone. A space
         before the dot ("example . com") or no spaces at all ("example.com")
         still counts. Word TLDs (`me`, `in`, `at`, `no`, …) also need a
-        domain-shaped label (`example.me`, `my-site.it`, `alice123.me`);
-    *   spaces only → needs a host signal: a **hyphen**, `www`, a known
-        hosting suffix (`netlify.app`, `vercel.app`, `github.io`, …) or a
-        trailing slash. A bare digit is deliberately not enough, because
-        ordinary sentences contain numbers (`"I have 2 app ideas"`, `"room 5
-        net"`, `"2026 app"`); two-label `"example com"` is also caught for
-        `com|net|org` when the first label is 5+ characters;
-    *   comma/bracket/spelled-dot → two labels need a digit/hyphen label, a
-        known hosting suffix, or a 5+ character first label; three or more
-        labels are treated as a host unless the TLD is an ordinary English
-        word (`WORD_TLDS`: `me`, `to`, `it`, `site`, `link`, …) and there is no
-        host signal.
+        domain-shaped label (`example.me`, `my-site.it`, `alice123.me`), and
+        are ignored when followed by more prose ("emojis.it would",
+        "example.me now");
+    *   spaces only → a known hosting suffix (`netlify.app`, `vercel.app`,
+        `github.io`, …) or `www` counts anywhere. Everything else must **end
+        the run**: `"visit example com"` is a link, `"jogos online com
+        amigos"` is Portuguese for "online games with friends" and is not;
+    *   comma/bracket/spelled-dot → the same end-of-run rule. Two bare labels
+        need a **strong** TLD (`STRONG_TLDS`: `com`, `net`, `org`, `io`, ccTLDs,
+        …), a 4+ character first label and no word-TLD exemption; three or more
+        bare labels need a digit/hyphen host signal. Word-like endings (`app`,
+        `dev`, `site`, `online`, `it`, `to`, `me`) are deliberately not enough
+        on their own.
 
-The word-TLD exemption is what keeps chat usable: `"hello, me and my friend"`,
-`"yes, to me"`, `"I love this online"`, `"send me, link"`, `"good morning,
-world"` and `"this is a great app"` are all allowed, while
-`"nexora-chat-v12,netlify,app/"` is blocked by its hyphen/digit label and
-trailing slash. `scripts/test-link-guard.js` also locks down the 2026-11
-false-positive reports: `"I like it. In fact"`, `"thanks. no problem"`,
-`"@alice123. me too"` and `"@alice123 no way"` are allowed; `"example . com"`,
-`"example . me"`, `"alice123.me"` and real IPs still block.
+The word-TLD and end-of-run exemptions are what keep chat usable:
+`"hello, me and my friend"`, `"yes, to me"`, `"I love this online"`, `"send
+me, link"`, `"good morning, world"`, `"this is a great app"` and the 2026-12
+reports below are allowed, while `"nexora-chat-v12,netlify,app/"` is blocked
+by its hosting suffix and `"visit example com"` by its end-of-run `com`.
+
+### 2026-12-03 false-positive sweep (GitHub #29, suggestion reports)
+
+Users kept reporting that "everything is a link": sentence punctuation, ordinals
+and numbers, slashes after a word, quoted app names and Portuguese `com` ("with")
+all triggered the ban. The old window rules treated any 5+ character label before
+`app`/`com` as host-shaped and used a trailing slash as a host signal for the
+whole run, so ordinary prose matched:
+
+| Allowed now | Why it used to block |
+| :--- | :--- |
+| `1st, it always says…` / `legally 15, it…` | comma run `digit + TLD word` returned true before the word-TLD check |
+| `FAQ app/feature`, `learning app/site` | the `/` set `tailSlash` and signalled the whole run |
+| `jogos online com amigos` | `online` + `com` looked like a domain because `com` sat mid-sentence |
+| `"Announcements" app` / `"Forms" or "Quiz" app` | quotes made the gap "obf" and `app` is a TLD |
+| `self-made app is great`, `2 player multiplayer (online) games` | hyphen/digit earlier in the run signalled every window |
+| `emojis.it would`, `world.It is` | missing space after a full stop looked like `sent.it` |
+| `do .mobi(Amazon), .epub(Kobo)` | a leading `.mobi` extension matched as a TLD |
+
+Fixes, in both `js/link-guard.js` and the worker mirror:
+
+*   A window must **end the run** unless it has a hosting suffix or `www`.
+*   `STRONG_TLDS` is required for bare obfuscated/space runs; word-like TLDs
+    (`app`, `dev`, `it`, `to`, …) never count without a signal.
+*   Quotes are stripped from the gap before classifying it, so a quoted word is
+    not an obfuscated separator.
+*   `normalize()` inserts a space when a capital letter follows `.`/`!`/`?`
+    ("sent.It" → "sent. It"), and the dotted check ignores word TLDs followed
+    by more prose.
+*   A first label shorter than 4 before a spaced `.tld` is treated as a file
+    extension (`do .mobi`), not a domain.
+
+`scripts/test-link-guard.js` carries every row above in `ALLOWED` and still
+blocks `visit example com`, `my site is example,com`, `my-site,io`,
+`build-42,io`, `netlify app`, `nexora-chat-v12,netlify,app/` and the dotted/IP/
+protocol cases. Cache bust: `js/link-guard.js?v=6` on KindleChat,
+Neighbourhood, Topics and Suggestions (2026-12-03).
 
 ### Trade-offs / known limits
 
@@ -90,8 +126,13 @@ false-positive reports: `"I like it. In fact"`, `"thanks. no problem"`,
     blocked deliberately — it is the same string an evader posts.
 *   A fully letter-spaced domain (`"n e x o r a . c o m"`) is not detected;
     it is hard to read and rare.
-*   `HOST_SUFFIXES`, `WORD_TLDS` and the TLD list are heuristics. When adding
-    a platform or a TLD, add a case to `scripts/test-link-guard.js` first.
+*   Space/comma-split domains that appear mid-sentence without a hosting
+    suffix (`"go to example com now"`) are now allowed; only the end-of-run
+    form blocks. This is the price of not rejecting `"jogos online com
+    amigos"`.
+*   `HOST_SUFFIXES`, `WORD_TLDS`, `STRONG_TLDS` and the TLD list are
+    heuristics. When adding a platform or a TLD, add a case to
+    `scripts/test-link-guard.js` first.
 
 ## Cache busting
 
