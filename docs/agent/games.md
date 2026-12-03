@@ -724,29 +724,43 @@ re-add a fixed height to a bordered status bar.
 string. `scripts/test-compat.js`, `test-i18n.js`, `test-a11y.js` and
 `test-dialogs.js` pass.
 
-## Guess Who? (`guesswho.html`, 2026-12-03)
+## Guess Who? — 1P, local 2P and live (`guesswho.html`, `2pguesswho.html`, `liveguesswho.html`, 2026-12-03)
 
-A single-player deduction game, not a 2-player pass-and-play board. The house picks one of
-sixteen characters; the player asks the nine yes/no attribute questions and taps **Guess**
-then a character. Each character has a unique 9-bit attribute code, so asking every question
-always identifies one person; a wrong guess only removes that character and adds to the score
-(it does not end the game). Best score is `questions + wrong guesses`, stored in
-`localStorage.rekindle_guesswho_best`.
+Three separate pages, sharing `js/guesswho-data.js` (characters, questions, `hasAttr`, SVG faces):
 
-Implementation notes:
+| Page | Mode | Data |
+| :--- | :--- | :--- |
+| `guesswho.html` | 1 player vs the house | in-memory; best score `localStorage.rekindle_guesswho_best` |
+| `2pguesswho.html` | pass-and-play for two | in-memory; secrets never leave the device |
+| `liveguesswho.html` | online for two | `games/guesswho/{matchId}`, listing `matchmaking/guesswho/{matchId}` |
 
-* Faces are inline SVG built from `hair` (`black`/`blonde`/`red`/`white`/`bald`) plus
-  `glasses`, `hat`, `beard`, `mustache` and `earrings`. Keep the layer order hair → hat →
-  face → beard → mustache → eyes/mouth → glasses → earrings; SVG `text`/emoji is not used.
-* The board is `#guess-board`, **not** `#board`: the legacy build injects a generic
-  `#board { width:300px !important; height:300px !important }` patch, which clipped the 4×4
-  grid on Kobo. It uses 24%-wide inline-block cards (four per row) rather than CSS Grid,
-  because QtWebKit 538.1 has no usable grid.
-* `gwT()` exists because a top-level `function t()` shadows `window.t` and recurses inside
-  itself; this is the same global-`t` trap as elsewhere. Always use `gwT`.
-* Registered in `icons.js` (`guesswho`), `help-data.js` and `scripts/seo-pages.js`; the home
-  bundle must be rebuilt (`npm run build:home-deps`) and `home-deps.js?v=7` / `icons.js?v=13`
-  bumped when those change.
+The 16 characters have unique 9-bit attribute combinations, so asking every question identifies
+exactly one person. Faces are inline SVG (hair/hat/beard/mustache/glasses/earrings), no emoji,
+canvas or animation. The board id is **`#guess-board`**, not `#board`: the legacy build injects a
+generic `#board { width:300px !important; height:300px !important }` patch, which clipped a 4×4
+grid. Cards are 24%-wide inline-block (four per row), because QtWebKit 538.1 has no usable grid.
+`gwT()` is used in all three pages; a top-level `function t()` shadows `window.t` and recurses.
+
+**Local 2P:** Player 1 picks a secret, hands the device over, Player 2 picks one, then turns
+alternate. The active player asks a question; the other player taps Yes/No. The asker's eliminated
+set is updated from the answer, and the asker's board is the only one displayed (the device is
+passed). A wrong guess loses the game.
+
+**Live:** host writes a `matchmaking/guesswho/{matchId}` listing and `games/guesswho/{matchId}`;
+guest joins by `?matchId=`. Each player's secret is stored in
+`users_private/{uid}/guesswho/{matchId}` (owner-only rules), never in the public game node. The
+game node carries `players`, `secretsReady`, `boards/{uid}/eliminated`, `asked/{uid}`, `turn`,
+`phase` (`ask`/`answer`/`guess`/`finished`), `question`, `guess`, `winner` and `lastAction`.
+The active player asks (`phase=answer`); the opponent answers from their own secret. A guess is
+verified by the opponent's client, which either finishes the match with `winner` or marks the
+guessed character out and passes the turn. Host migration and the sign-in grace follow the normal
+live-game rules; the matchmaking listing is removed when the second player joins/starts. Both
+players must choose a secret before `beginLiveGame()` writes the playing state.
+
+Registered as `guesswho` (games, `single:true`), `2pguesswho` (two_player) and `liveguesswho`
+(live_game, `live:true`); the home folder groups all three and the Live Games tab lists
+`liveguesswho`. Rebuild `home-deps` and bump `icons.js` / `sw.js` versions after editing the
+registry.
 
 ## Sudoku notes (`sudoku.html`, 2026-12-03)
 

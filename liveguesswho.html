@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <meta charset="UTF-8">
+    <title>Guess Who? Live – Online deduction for two | ReKindle</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #000000;
+            --border: 2px solid #000000;
+            --shadow: 4px 4px 0px #000000;
+            --stripe-pattern: repeating-linear-gradient(0deg, transparent, transparent 2px, #000 3px, #000 4px);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            image-rendering: pixelated;
+            font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 10px;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #e5e5e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        .window {
+            background: white;
+            border: 2px solid black;
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            max-width: 760px;
+            height: 94vh;
+            max-height: 94vh;
+            position: relative;
+        }
+
+        .title-bar {
+            height: 35px;
+            border-bottom: 2px solid black;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            padding: 0 10px;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .title-stripes {
+            position: absolute;
+            top: 4px;
+            bottom: 4px;
+            left: 4px;
+            right: 4px;
+            background-image: var(--stripe-pattern);
+            z-index: 0;
+        }
+
+        .title-text {
+            background: white;
+            padding: 0 15px;
+            font-weight: bold;
+            z-index: 1;
+            font-size: 1.1rem;
+            display: inline-flex;
+            align-items: center;
+            height: 100%;
+            border: none;
+        }
+
+        .close-box {
+            position: absolute;
+            left: 10px;
+            width: 18px;
+            height: 18px;
+            border: 2px solid black;
+            background: white;
+            z-index: 2;
+            box-shadow: 2px 2px 0 black;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-family: sans-serif;
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+
+        .close-box:active {
+            background: black;
+            color: white;
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .window-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .status-strip {
+            border: 2px solid black;
+            background: #f0f0f0;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .status-strip span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .status-actions {
+            display: flex;
+        }
+
+        .status-actions > * + * {
+            margin-left: 5px;
+        }
+
+        .sys-btn {
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: bold;
+            border: 2px solid black;
+            background: white;
+            padding: 6px 9px;
+            box-shadow: 2px 2px 0 black;
+            cursor: pointer;
+        }
+
+        .sys-btn:active {
+            background: black;
+            color: white;
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .sys-btn.active {
+            background: black;
+            color: white;
+        }
+
+        .question-panel {
+            border: 2px solid black;
+            padding: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        .question-panel .q-btn {
+            margin: 3px;
+            padding: 7px 8px;
+            font-size: 0.75rem;
+            min-height: 48px;
+        }
+
+        .q-btn.asked {
+            background: #ddd;
+            color: #555;
+            box-shadow: none;
+            border-color: #777;
+        }
+
+        /* Inline-block rather than CSS Grid: QtWebKit 538.1 (Kobo legacy)
+           has no usable grid implementation, and the old box model turned the
+           4x4 board into three clipped columns. */
+        #guess-board, #lobby-board {
+            display: block;
+            width: 100%;
+            font-size: 0;
+        }
+
+        .character {
+            display: inline-block;
+            width: 24%;
+            margin: 0 0.5% 6px;
+            vertical-align: top;
+            border: 2px solid black;
+            background: white;
+            padding: 3px;
+            cursor: pointer;
+            text-align: center;
+            position: relative;
+            min-height: 92px;
+            font-size: 0.72rem;
+        }
+
+        .character:active {
+            background: #ddd;
+        }
+
+        .character svg {
+            display: block;
+            width: 100%;
+            max-width: 66px;
+            height: auto;
+            margin: 0 auto;
+        }
+
+        .character .char-name {
+            display: block;
+            font-size: 0.72rem;
+            font-weight: bold;
+            line-height: 1.1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .character.out {
+            opacity: 0.35;
+            background: #eee;
+        }
+
+        .character.out::after {
+            content: "X";
+            position: absolute;
+            top: 0;
+            right: 3px;
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: black;
+        }
+
+        .character.secret {
+            background: black;
+            color: white;
+            opacity: 1;
+        }
+
+        .character.secret::after {
+            content: "";
+        }
+
+        .hint {
+            font-size: 0.78rem;
+            color: #555;
+            margin: 0 0 8px 0;
+            line-height: 1.35;
+        }
+
+        .lobby-box {
+            border: 2px solid black;
+            padding: 8px;
+            margin-bottom: 8px;
+            background: #f7f7f7;
+        }
+
+        .lobby-code {
+            font-family: "Courier New", monospace;
+            font-size: 1.1rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            word-break: break-all;
+        }
+
+        .lobby-link {
+            font-size: 0.7rem;
+            color: #555;
+            word-break: break-all;
+            margin-top: 4px;
+        }
+
+        .player-row {
+            display: flex;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid #ddd;
+            font-weight: bold;
+        }
+
+        .player-row:last-child {
+            border-bottom: none;
+        }
+
+        .player-dot {
+            width: 10px;
+            height: 10px;
+            border: 2px solid black;
+            background: white;
+            margin-right: 8px;
+        }
+
+        .player-row.ready .player-dot {
+            background: black;
+        }
+
+        .answer-panel {
+            border: 2px solid black;
+            padding: 10px;
+            margin-bottom: 8px;
+            text-align: center;
+        }
+
+        .answer-panel .answer-question {
+            font-size: 1rem;
+            font-weight: bold;
+            line-height: 1.35;
+            margin-bottom: 10px;
+        }
+
+        .live-error {
+            color: #000;
+            background: #fff;
+            border: 2px solid black;
+            padding: 8px;
+            margin-bottom: 8px;
+            display: none;
+            font-size: 0.82rem;
+            line-height: 1.35;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+
+        .modal-box {
+            background: white;
+            border: 2px solid black;
+            box-shadow: 4px 4px 0 black;
+            width: 300px;
+            max-width: 85vw;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-weight: 900;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            border-bottom: 1px solid black;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+
+        .modal-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .modal-actions > * {
+            margin: 4px;
+        }
+
+        @media (max-width: 520px) {
+            .character {
+                width: 24%;
+                margin: 0 0.5% 4px;
+                min-height: 78px;
+                padding: 2px;
+            }
+
+            .character .char-name {
+                font-size: 0.62rem;
+            }
+
+            .question-panel .q-btn {
+                font-size: 0.68rem;
+                padding: 5px 6px;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="js/system-dialog.css?v=5">
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <!-- seo:begin (generated by scripts/seo-inject.js - edit scripts/seo-pages.js) -->
+    <meta name="description" content="Play Guess Who? online with a friend using a private game code. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <link rel="canonical" href="https://rekindle.ink/liveguesswho">
+    <meta property="og:site_name" content="ReKindle">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Guess Who? Live – Online deduction for two | ReKindle">
+    <meta property="og:description" content="Play Guess Who? online with a friend using a private game code. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta property="og:url" content="https://rekindle.ink/liveguesswho">
+    <meta property="og:image" content="https://rekindle.ink/preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="ReKindle - a dashboard OS for Kindle and e-ink readers">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Guess Who? Live – Online deduction for two | ReKindle">
+    <meta name="twitter:description" content="Play Guess Who? online with a friend using a private game code. Play free on Kindle, Kobo and other e-ink readers.">
+    <meta name="twitter:image" content="https://rekindle.ink/preview.png">
+    <style>.rk-seo-h1{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}</style>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebApplication","name":"Guess Who? Live","url":"https://rekindle.ink/liveguesswho","applicationCategory":"GameApplication","operatingSystem":"Kindle, Kobo, Android, iOS, web browser","browserRequirements":"Requires JavaScript","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Play Guess Who? online with a friend using a private game code. Play free on Kindle, Kobo and other e-ink readers.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"ReKindle","url":"https://rekindle.ink/"},"publisher":{"@type":"Organization","name":"ReKindle","url":"https://rekindle.ink/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ReKindle","item":"https://rekindle.ink/"},{"@type":"ListItem","position":2,"name":"Guess Who? Live","item":"https://rekindle.ink/liveguesswho"}]}]}</script>
+    <!-- seo:end -->
+</head>
+
+<body>
+    <!-- seo:h1 --><h1 class="rk-seo-h1">Guess Who? Live</h1><!-- /seo:h1 -->
+    <div class="window">
+        <div class="title-bar">
+            <div class="title-stripes"></div>
+            <div class="close-box" onclick="window.location.href='index'">X</div>
+            <span class="title-text" data-i18n="guesswho.title">Guess Who?</span>
+        </div>
+
+        <div class="window-content">
+            <div class="live-error" id="live-error"></div>
+            <div id="loading-screen">
+                <div class="setup-title" data-i18n="guesswho.live.loading">Loading...</div>
+            </div>
+
+            <div id="signin-screen" style="display:none;">
+                <div class="setup-title" data-i18n="guesswho.live.signin_title">Sign In</div>
+                <p class="setup-hint" data-i18n="guesswho.live.signin_hint">
+                    Live Guess Who needs an account so the game can keep your secret character private.
+                </p>
+                <p style="text-align:center;">
+                    <a class="sys-btn" href="index?login=true" data-i18n="guesswho.live.signin_btn">Sign In</a>
+                </p>
+                <p style="text-align:center;font-size:0.78rem;">
+                    <a href="guesswho">1 Player</a> · <a href="2pguesswho">2 Players (same device)</a>
+                </p>
+            </div>
+
+            <div id="live-menu" style="display:none;">
+                <div class="setup-title" data-i18n="guesswho.live.menu_title">Live online</div>
+                <p class="setup-hint" data-i18n="guesswho.live.menu_hint">
+                    Play a friend online. Host a game and share the code, or enter their code.
+                </p>
+                <div style="text-align:center;margin-bottom:12px;">
+                    <button type="button" class="sys-btn" onclick="hostLiveGame()"
+                        data-i18n="guesswho.live.host">Host a game</button>
+                </div>
+                <label class="setup-hint" for="join-code" data-i18n="guesswho.live.join_label">Or enter a game code</label>
+                <input type="text" id="join-code" class="dm-form-field" autocomplete="off" autocapitalize="none"
+                    maxlength="20" style="width:100%;box-sizing:border-box;border:2px solid black;padding:8px;font-family:inherit;font-size:1rem;"
+                    data-i18n-placeholder="guesswho.live.join_placeholder" placeholder="Game code">
+                <div style="text-align:center;margin-top:8px;">
+                    <button type="button" class="sys-btn" onclick="joinLiveGame()"
+                        data-i18n="guesswho.live.join">Join game</button>
+                </div>
+                <p style="text-align:center;font-size:0.78rem;margin-top:12px;">
+                    <a href="guesswho">1 Player</a> · <a href="2pguesswho">2 Players (same device)</a>
+                </p>
+            </div>
+
+            <div id="lobby-screen" style="display:none;">
+                <div class="status-strip">
+                    <span id="lobby-status" data-i18n="guesswho.live.waiting">Waiting for opponent...</span>
+                    <span class="status-actions">
+                        <button type="button" class="sys-btn" onclick="leaveLiveGame()"
+                            data-i18n="guesswho.live.leave">Leave</button>
+                    </span>
+                </div>
+                <div class="lobby-box">
+                    <div class="lobby-code" id="lobby-code"></div>
+                    <div class="lobby-link" id="lobby-link"></div>
+                </div>
+                <div class="lobby-box">
+                    <div style="font-weight:bold;margin-bottom:4px;" data-i18n="guesswho.live.players">Players</div>
+                    <div id="lobby-players"></div>
+                </div>
+                <div class="setup-title" id="lobby-secret-title" data-i18n="guesswho.live.choose_secret">Choose your secret</div>
+                <p class="setup-hint" id="lobby-secret-hint">
+                    Pick a character. Your opponent cannot see your choice.
+                </p>
+                <div id="lobby-board"></div>
+            </div>
+
+            <div id="game-screen" style="display:none;">
+                <div class="status-strip">
+                    <span id="status-text">Waiting...</span>
+                    <span class="status-actions">
+                        <button type="button" class="sys-btn" id="guess-btn" onclick="toggleLiveGuessMode()"
+                            data-i18n="guesswho.btn.guess">Guess</button>
+                        <button type="button" class="sys-btn" onclick="leaveLiveGame()"
+                            data-i18n="guesswho.live.leave">Leave</button>
+                    </span>
+                </div>
+                <p class="hint" id="game-hint">
+                    Ask one question, then your opponent answers. Press Guess when you know.
+                </p>
+                <div class="question-panel" id="question-panel"></div>
+                <div class="answer-panel" id="answer-panel" style="display:none;">
+                    <div class="answer-question" id="answer-question"></div>
+                    <button type="button" class="sys-btn" onclick="liveAnswer(true)"
+                        data-i18n="guesswho.answer.yes">Yes</button>
+                    <button type="button" class="sys-btn" onclick="liveAnswer(false)"
+                        data-i18n="guesswho.answer.no">No</button>
+                </div>
+                <div id="guess-board"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="result-overlay">
+        <div class="modal-box">
+            <div class="modal-title" id="result-title">Game over</div>
+            <p id="result-text" style="font-size:0.9rem;line-height:1.4;"></p>
+            <div class="modal-actions">
+                <button type="button" class="sys-btn" onclick="closeResult(); leaveLiveGame();"
+                    data-i18n="guesswho.btn.close">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="theme.js?v=37"></script>
+    <script src="js/i18n.js?v=6"></script>
+    <script src="js/guesswho-data.js?v=1"></script>
+    <script>
+        function gwT(key, fallback) {
+            if (typeof window.t === 'function') return window.t(key, fallback);
+            return fallback || key;
+        }
+
+        var QUESTIONS = window.GUESSWHO.questions;
+        var CHARACTERS = window.GUESSWHO.characters;
+        var hasAttr = window.GUESSWHO.hasAttr;
+        var byId = window.GUESSWHO.byId;
+        var faceSvg = window.GUESSWHO.faceSvg;
+
+        var firebaseConfig = {
+            apiKey: "AIzaSyDY7x7vVmlYUyVZNLuCCmIQYa6PWFVfZqQ",
+            authDomain: "rekindle-dd1fa.firebaseapp.com",
+            projectId: "rekindle-dd1fa",
+            storageBucket: "rekindle-dd1fa.firebasestorage.app",
+            messagingSenderId: "748026882518",
+            appId: "1:748026882518:web:6877dd4329318070c11c77",
+            databaseURL: "https://rekindle-dd1fa-default-rtdb.firebaseio.com/"
+        };
+        firebase.initializeApp(firebaseConfig);
+        var auth = firebase.auth();
+        var rtdb = firebase.database();
+
+        var currentUser = null;
+        var currentName = '';
+        var matchId = null;
+        var matchRef = null;
+        var mmRef = null;
+        var gameState = null;
+        var mySecret = null;
+        var guessMode = false;
+        var isHost = false;
+        var startingLive = false;
+        var resolvingGuess = false;
+        var authTimer = null;
+        var pendingJoinId = '';
+        try { pendingJoinId = new URLSearchParams(location.search).get('matchId') || ''; } catch (e) { pendingJoinId = ''; }
+
+        function showScreen(id) {
+            ['loading-screen', 'signin-screen', 'live-menu', 'lobby-screen', 'game-screen'].forEach(function (sid) {
+                document.getElementById(sid).style.display = sid === id ? 'block' : 'none';
+            });
+        }
+
+        function showError(message) {
+            var el = document.getElementById('live-error');
+            if (!el) return;
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideError() {
+            var el = document.getElementById('live-error');
+            if (el) el.style.display = 'none';
+        }
+
+        function myName(user) {
+            if (!user) return 'Player';
+            var name = user.displayName ? String(user.displayName).trim() : '';
+            if (name) return name;
+            return String(user.email || 'Player').split('@')[0];
+        }
+
+        function displayNameFor(uid) {
+            if (!gameState || !gameState.players || !gameState.players[uid]) return 'Opponent';
+            return gameState.players[uid].name || 'Opponent';
+        }
+
+        function setStatus(text) {
+            document.getElementById('status-text').textContent = text;
+        }
+
+        function renderGrid(el, eliminated, onClick) {
+            el.innerHTML = '';
+            CHARACTERS.forEach(function (person) {
+                var card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'character' + (eliminated[person.id] ? ' out' : '');
+                card.setAttribute('data-id', person.id);
+                card.innerHTML = faceSvg(person) + '<span class="char-name">' + person.name + '</span>';
+                card.onclick = function () { onClick(person); };
+                el.appendChild(card);
+            });
+        }
+
+        function authReady(user) {
+            currentUser = user;
+            currentName = myName(user);
+            if (authTimer) { clearTimeout(authTimer); authTimer = null; }
+            if (!user) {
+                showScreen('signin-screen');
+                return;
+            }
+            showScreen('live-menu');
+            if (pendingJoinId) {
+                var id = pendingJoinId;
+                pendingJoinId = '';
+                joinLiveGame(id);
+            }
+        }
+
+        auth.onAuthStateChanged(function (user) {
+            if (user) { authReady(user); return; }
+            if (authTimer) clearTimeout(authTimer);
+            authTimer = setTimeout(function () { if (!currentUser) authReady(null); }, 1200);
+        });
+
+        function hostLiveGame() {
+            if (!currentUser) { showScreen('signin-screen'); return; }
+            hideError();
+            showScreen('loading-screen');
+            matchId = 'gw' + Math.random().toString(36).slice(2, 8);
+            isHost = true;
+            mmRef = rtdb.ref('matchmaking/guesswho/' + matchId);
+            mmRef.set({
+                hostUid: currentUser.uid,
+                hostName: currentName,
+                status: 'waiting',
+                playerCount: 1,
+                maxPlayers: 2,
+                createdAt: firebase.database.ServerValue.TIMESTAMP
+            }).then(function () {
+                mmRef.onDisconnect().remove();
+                matchRef = rtdb.ref('games/guesswho/' + matchId);
+                var players = {};
+                players[currentUser.uid] = { name: currentName, joinedAt: Date.now() };
+                return matchRef.set({
+                    status: 'lobby',
+                    host: currentUser.uid,
+                    createdAt: firebase.database.ServerValue.TIMESTAMP,
+                    players: players,
+                    secretsReady: {},
+                    boards: {},
+                    asked: {},
+                    turn: null,
+                    phase: 'lobby',
+                    question: null,
+                    guess: null,
+                    winner: null,
+                    lastAction: ''
+                });
+            }).then(function () {
+                listenToLiveMatch();
+                showScreen('lobby-screen');
+                renderLobby();
+            })['catch'](function (e) {
+                console.error(e);
+                showScreen('live-menu');
+                showError('Could not create the game. Please try again.');
+            });
+        }
+
+        function joinLiveGame(codeArg) {
+            var input = document.getElementById('join-code');
+            var code = String(codeArg || (input ? input.value : '')).trim();
+            if (!code) { showError('Enter a game code.'); return; }
+            if (!currentUser) { pendingJoinId = code; showScreen('signin-screen'); return; }
+            hideError();
+            showScreen('loading-screen');
+            matchId = code;
+            matchRef = rtdb.ref('games/guesswho/' + matchId);
+            matchRef.once('value').then(function (snap) {
+                if (!snap.exists()) throw new Error('This game no longer exists.');
+                var state = snap.val();
+                if (state.status !== 'lobby') throw new Error('This game has already started.');
+                var players = state.players || {};
+                if (!players[currentUser.uid] && Object.keys(players).length >= 2) {
+                    throw new Error('This game is full.');
+                }
+                if (players[currentUser.uid]) return null;
+                return matchRef.child('players/' + currentUser.uid).set({
+                    name: currentName,
+                    joinedAt: Date.now()
+                }).then(function () {
+                    var mm = rtdb.ref('matchmaking/guesswho/' + matchId);
+                    var count = Object.keys(players).length + 1;
+                    if (count >= 2) return mm.remove();
+                    return mm.update({ playerCount: count });
+                });
+            }).then(function () {
+                listenToLiveMatch();
+                showScreen('lobby-screen');
+                renderLobby();
+            })['catch'](function (e) {
+                console.error(e);
+                showScreen('live-menu');
+                showError(e && e.message ? e.message : 'Could not join the game.');
+            });
+        }
+
+        function listenToLiveMatch() {
+            if (!matchRef) return;
+            matchRef.on('value', function (snap) {
+                var data = snap.val();
+                if (!data) {
+                    showResult('Game ended', 'The host closed the game.');
+                    showScreen('live-menu');
+                    return;
+                }
+                gameState = data;
+                var players = gameState.players || {};
+                if (gameState.host && !players[gameState.host]) {
+                    var humans = Object.keys(players).sort(function (a, b) {
+                        return (players[a].joinedAt || 0) - (players[b].joinedAt || 0);
+                    });
+                    if (humans.length && humans[0] === currentUser.uid) {
+                        matchRef.update({ host: humans[0] });
+                        var mm = rtdb.ref('matchmaking/guesswho/' + matchId);
+                        mm.update({ hostUid: humans[0], hostName: players[humans[0]].name });
+                    }
+                }
+                isHost = !!(currentUser && gameState.host === currentUser.uid);
+
+                if (gameState.status === 'lobby') {
+                    showScreen('lobby-screen');
+                    renderLobby();
+                    var ready = gameState.secretsReady || {};
+                    if (Object.keys(ready).length >= 2) beginLiveGame();
+                    return;
+                }
+
+                if (gameState.status === 'playing') {
+                    if (!mySecret) {
+                        rtdb.ref('users_private/' + currentUser.uid + '/guesswho/' + matchId).once('value').then(function (sec) {
+                            var id = sec.val();
+                            mySecret = id ? byId(id) : null;
+                            if (!mySecret) {
+                                showResult('Secret missing', 'This game cannot continue because your secret character was not found.');
+                                return;
+                            }
+                            showScreen('game-screen');
+                            renderLive();
+                        });
+                    } else {
+                        showScreen('game-screen');
+                        renderLive();
+                    }
+                    if (gameState.phase === 'guess' && gameState.guess && gameState.guess.by !== currentUser.uid) {
+                        resolveLiveGuess();
+                    }
+                    return;
+                }
+
+                if (gameState.status === 'finished') {
+                    showScreen('game-screen');
+                    renderLive();
+                    showLiveWinner();
+                }
+            });
+        }
+
+        function beginLiveGame() {
+            if (startingLive || !gameState || gameState.status !== 'lobby') return;
+            var uids = Object.keys(gameState.players || {});
+            if (uids.length < 2) return;
+            startingLive = true;
+            var boards = {};
+            var asked = {};
+            uids.forEach(function (uid) { boards[uid] = { eliminated: {} }; asked[uid] = {}; });
+            matchRef.update({
+                status: 'playing',
+                turn: gameState.host,
+                phase: 'ask',
+                boards: boards,
+                asked: asked,
+                question: null,
+                guess: null,
+                winner: null,
+                lastAction: 'The game has started.'
+            })['catch'](function () { startingLive = false; });
+            if (mmRef) mmRef.remove();
+        }
+
+        function renderLobby() {
+            document.getElementById('lobby-code').textContent = 'Code: ' + (matchId || '');
+            var link = matchId ? (location.origin + location.pathname + '?matchId=' + matchId) : '';
+            document.getElementById('lobby-link').textContent = link;
+            var players = gameState && gameState.players ? gameState.players : {};
+            var ready = (gameState && gameState.secretsReady) || {};
+            var list = document.getElementById('lobby-players');
+            list.innerHTML = '';
+            Object.keys(players).forEach(function (uid) {
+                var row = document.createElement('div');
+                row.className = 'player-row' + (ready[uid] ? ' ready' : '');
+                var dot = document.createElement('span');
+                dot.className = 'player-dot';
+                var name = document.createElement('span');
+                name.textContent = players[uid].name + (uid === currentUser.uid ? ' (you)' : '');
+                row.appendChild(dot);
+                row.appendChild(name);
+                list.appendChild(row);
+            });
+            var count = Object.keys(players).length;
+            document.getElementById('lobby-status').textContent = count < 2
+                ? gwT('guesswho.live.waiting', 'Waiting for opponent...')
+                : (Object.keys(ready).length >= 2 ? gwT('guesswho.live.starting', 'Starting...') : gwT('guesswho.live.choose_secret', 'Choose your secret'));
+
+            var board = document.getElementById('lobby-board');
+            var title = document.getElementById('lobby-secret-title');
+            var hint = document.getElementById('lobby-secret-hint');
+            if (mySecret) {
+                board.innerHTML = '';
+                title.textContent = 'Secret locked: ' + mySecret.name;
+                hint.textContent = count < 2 ? 'Waiting for an opponent to join.' : 'Waiting for your opponent to choose theirs.';
+                return;
+            }
+            title.textContent = 'Choose your secret';
+            hint.textContent = 'Pick a character. Your opponent cannot see your choice.';
+            renderGrid(board, {}, function (person) { chooseLiveSecret(person); });
+        }
+
+        function chooseLiveSecret(person) {
+            if (!matchRef || !currentUser || mySecret) return;
+            mySecret = person;
+            rtdb.ref('users_private/' + currentUser.uid + '/guesswho/' + matchId).set(person.id).then(function () {
+                return matchRef.child('secretsReady/' + currentUser.uid).set(true);
+            }).then(function () {
+                renderLobby();
+            })['catch'](function (e) {
+                console.error(e);
+                mySecret = null;
+                showError('Could not save your secret. Please try again.');
+            });
+        }
+
+        function renderLive() {
+            if (!gameState || !gameState.players) return;
+            var myBoard = (gameState.boards && gameState.boards[currentUser.uid]) || {};
+            var eliminated = myBoard.eliminated || {};
+            var turn = gameState.turn;
+            var phase = gameState.phase;
+            var q = gameState.question;
+            var myTurn = turn === currentUser.uid;
+
+            document.getElementById('answer-panel').style.display = 'none';
+            document.getElementById('question-panel').style.display = 'none';
+            document.getElementById('guess-btn').style.display = 'none';
+
+            if (phase === 'answer' && q) {
+                if (q.by !== currentUser.uid) {
+                    document.getElementById('answer-panel').style.display = 'block';
+                    document.getElementById('answer-question').textContent = displayNameFor(q.by) + ' asks: does your character have "' + q.label + '"?';
+                    setStatus('Answer ' + displayNameFor(q.by) + "'s question.");
+                } else {
+                    setStatus('Waiting for ' + displayNameFor(otherUid(currentUser.uid)) + ' to answer...');
+                }
+            } else if (phase === 'guess' && gameState.guess) {
+                if (gameState.guess.by === currentUser.uid) {
+                    setStatus('Waiting for your guess to be checked...');
+                } else {
+                    setStatus(displayNameFor(gameState.guess.by) + ' is guessing...');
+                }
+            } else if (myTurn && phase === 'ask') {
+                document.getElementById('question-panel').style.display = 'flex';
+                document.getElementById('guess-btn').style.display = 'inline-block';
+                setStatus('Your turn. Ask a question or press Guess.');
+                renderQuestions();
+            } else {
+                setStatus('Waiting for ' + displayNameFor(turn) + '...');
+            }
+
+            renderGrid(document.getElementById('guess-board'), eliminated, function (person) {
+                if (!guessMode || !myTurn || phase !== 'ask') return;
+                liveGuess(person);
+            });
+            document.getElementById('guess-btn').classList.toggle('active', guessMode);
+            document.getElementById('guess-btn').textContent = guessMode
+                ? gwT('guesswho.btn.guessing', 'Pick a person')
+                : gwT('guesswho.btn.guess', 'Guess');
+        }
+
+        function otherUid(uid) {
+            var players = (gameState && gameState.players) || {};
+            var ids = Object.keys(players);
+            for (var i = 0; i < ids.length; i++) if (ids[i] !== uid) return ids[i];
+            return '';
+        }
+
+        function renderQuestions() {
+            var panel = document.getElementById('question-panel');
+            panel.innerHTML = '';
+            var asked = (gameState.asked && gameState.asked[currentUser.uid]) || {};
+            QUESTIONS.forEach(function (question, index) {
+                var btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'sys-btn q-btn' + (asked[question.key] ? ' asked' : '');
+                btn.textContent = question.label;
+                btn.disabled = !!asked[question.key] || gameState.turn !== currentUser.uid || gameState.phase !== 'ask';
+                btn.onclick = function () { liveAsk(index); };
+                panel.appendChild(btn);
+            });
+        }
+
+        function liveAsk(index) {
+            if (!gameState || gameState.turn !== currentUser.uid || gameState.phase !== 'ask') return;
+            var q = QUESTIONS[index];
+            if (!q) return;
+            var asked = (gameState.asked && gameState.asked[currentUser.uid]) || {};
+            if (asked[q.key]) return;
+            guessMode = false;
+            matchRef.update({
+                question: { key: q.key, label: q.label, by: currentUser.uid },
+                phase: 'answer',
+                lastAction: currentName + ' asked: ' + q.label
+            });
+        }
+
+        function liveAnswer(answer) {
+            if (!gameState || gameState.phase !== 'answer' || !gameState.question || !mySecret) return;
+            var q = gameState.question;
+            if (q.by === currentUser.uid) return;
+            var askerBoard = (gameState.boards && gameState.boards[q.by] && gameState.boards[q.by].eliminated) || {};
+            var next = {};
+            Object.keys(askerBoard).forEach(function (id) { if (askerBoard[id]) next[id] = true; });
+            CHARACTERS.forEach(function (person) {
+                if (hasAttr(person, q.key) !== answer) next[person.id] = true;
+            });
+            var updates = {};
+            updates['boards/' + q.by + '/eliminated'] = next;
+            updates['asked/' + q.by + '/' + q.key] = true;
+            updates.turn = currentUser.uid;
+            updates.phase = 'ask';
+            updates.question = null;
+            updates.lastAction = currentName + ' answered ' + (answer ? 'Yes' : 'No') + '.';
+            matchRef.update(updates);
+        }
+
+        function toggleLiveGuessMode() {
+            if (!gameState || gameState.turn !== currentUser.uid || gameState.phase !== 'ask') return;
+            guessMode = !guessMode;
+            renderLive();
+        }
+
+        function liveGuess(person) {
+            if (!gameState || gameState.turn !== currentUser.uid || gameState.phase !== 'ask') return;
+            guessMode = false;
+            matchRef.update({
+                guess: { by: currentUser.uid, id: person.id, name: person.name },
+                phase: 'guess',
+                lastAction: currentName + ' guessed ' + person.name + '.'
+            });
+        }
+
+        function resolveLiveGuess() {
+            if (resolvingGuess || !gameState || gameState.phase !== 'guess' || !gameState.guess || !mySecret) return;
+            if (gameState.guess.by === currentUser.uid) return;
+            var guess = gameState.guess;
+            var guesser = guess.by;
+            resolvingGuess = true;
+            if (guess.id === mySecret.id) {
+                matchRef.update({
+                    status: 'finished',
+                    winner: guesser,
+                    phase: 'finished',
+                    lastAction: displayNameFor(guesser) + ' found the secret!'
+                })['catch'](function () { resolvingGuess = false; });
+                return;
+            }
+            var board = (gameState.boards && gameState.boards[guesser] && gameState.boards[guesser].eliminated) || {};
+            var next = {};
+            Object.keys(board).forEach(function (id) { if (board[id]) next[id] = true; });
+            if (guess.id) next[guess.id] = true;
+            var updates = {};
+            updates['boards/' + guesser + '/eliminated'] = next;
+            updates.turn = currentUser.uid;
+            updates.phase = 'ask';
+            updates.guess = null;
+            updates.lastAction = displayNameFor(guesser) + ' guessed wrong.';
+            matchRef.update(updates).then(function () { resolvingGuess = false; })['catch'](function () { resolvingGuess = false; });
+        }
+
+        function showLiveWinner() {
+            var winner = gameState && gameState.winner;
+            if (!winner) {
+                showResult('Game ended', 'The game ended.');
+                return;
+            }
+            var text = displayNameFor(winner) + ' wins!';
+            if (winner === currentUser.uid) text = 'You win!';
+            showResult(text, gameState.lastAction || '');
+        }
+
+        function leaveLiveGame() {
+            var uid = currentUser ? currentUser.uid : '';
+            if (matchRef && gameState && uid) {
+                var players = gameState.players || {};
+                var remaining = Object.keys(players).filter(function (id) { return id !== uid; });
+                if (gameState.status === 'playing' && remaining.length > 0) {
+                    matchRef.update({ status: 'finished', winner: remaining[0], phase: 'finished', lastAction: 'Opponent left the game.' });
+                }
+                matchRef.child('players/' + uid).remove();
+                if (gameState.status === 'lobby') {
+                    if (remaining.length === 0) {
+                        matchRef.remove();
+                        if (mmRef) mmRef.remove();
+                    } else if (gameState.host === uid) {
+                        matchRef.update({ host: remaining[0] });
+                        if (mmRef) mmRef.update({ hostUid: remaining[0], hostName: displayNameFor(remaining[0]), playerCount: 1 });
+                    } else if (mmRef) {
+                        mmRef.update({ playerCount: 1 });
+                    }
+                }
+            }
+            if (matchRef) { matchRef.off(); matchRef = null; }
+            if (mmRef) { mmRef = null; }
+            gameState = null;
+            mySecret = null;
+            matchId = null;
+            guessMode = false;
+            startingLive = false;
+            resolvingGuess = false;
+            showScreen('live-menu');
+        }
+
+        function showResult(title, text) {
+            document.getElementById('result-title').textContent = title;
+            document.getElementById('result-text').textContent = text;
+            document.getElementById('result-overlay').style.display = 'flex';
+        }
+
+        function closeResult() {
+            document.getElementById('result-overlay').style.display = 'none';
+        }
+
+        window.onload = function () {
+            if (window.rekindleApplyWallpaper) window.rekindleApplyWallpaper();
+            if (pendingJoinId) showScreen('loading-screen');
+            // auth callback will either join or show the menu/sign-in.
+        };
+    </script>
+    <script src="js/dialog-enhance.js?v=2"></script>
+</body>
+
+</html>

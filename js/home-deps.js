@@ -1923,7 +1923,25 @@ const APPS = [
         id: 'guesswho',
         name: 'Guess Who?',
         cat: 'games',
+        single: true,
         desc: 'Ask questions, find the secret character.',
+        new: true,
+        icon: '<circle cx="14" cy="14" r="9" fill="none" stroke="black" stroke-width="2"/><circle cx="11" cy="12" r="1.5" fill="black"/><circle cx="17" cy="12" r="1.5" fill="black"/><path d="M11 17 Q14 20 17 17" fill="none" stroke="black" stroke-width="1.5"/><line x1="21" y1="21" x2="28" y2="28" stroke="black" stroke-width="3"/>'
+    },
+    {
+        id: '2pguesswho',
+        name: 'Guess Who?',
+        cat: 'two_player',
+        desc: 'Pass-and-play deduction for two.',
+        new: true,
+        icon: '<circle cx="14" cy="14" r="9" fill="none" stroke="black" stroke-width="2"/><circle cx="11" cy="12" r="1.5" fill="black"/><circle cx="17" cy="12" r="1.5" fill="black"/><path d="M11 17 Q14 20 17 17" fill="none" stroke="black" stroke-width="1.5"/><line x1="21" y1="21" x2="28" y2="28" stroke="black" stroke-width="3"/>'
+    },
+    {
+        id: 'liveguesswho',
+        name: 'Guess Who?',
+        cat: 'live_game',
+        live: true,
+        desc: 'Online deduction for two.',
         new: true,
         icon: '<circle cx="14" cy="14" r="9" fill="none" stroke="black" stroke-width="2"/><circle cx="11" cy="12" r="1.5" fill="black"/><circle cx="17" cy="12" r="1.5" fill="black"/><path d="M11 17 Q14 20 17 17" fill="none" stroke="black" stroke-width="1.5"/><line x1="21" y1="21" x2="28" y2="28" stroke="black" stroke-width="3"/>'
     },

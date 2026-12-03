@@ -183,6 +183,8 @@ const PAGES = {
     streak: { name: 'Habit Tracker', tag: 'Weekly habits and streaks', type: 'tool', summary: 'Build weekly habits and keep a visual streak history.' },
     substack: { name: 'Substack', tag: 'Read your inbox and posts', type: 'reading', summary: 'Read your Substack inbox, subscriptions and paid posts with a session cookie.' },
     guesswho: { name: 'Guess Who?', tag: 'Find the secret character', type: 'game', summary: 'Ask yes/no questions to rule people out and guess the secret character.' },
+    '2pguesswho': { name: 'Guess Who? 2 Players', tag: 'Pass-and-play deduction', type: 'game', summary: 'Two players pass the e-reader, ask questions and race to guess each other\'s secret character.' },
+    liveguesswho: { name: 'Guess Who? Live', tag: 'Online deduction for two', type: 'game', summary: 'Play Guess Who? online with a friend using a private game code.' },
     sudoku: { name: 'Sudoku', tag: 'Free Sudoku puzzles for e-ink', type: 'game', summary: 'Fill a 9x9 grid so every row, column and box contains 1-9.' },
     suggestions: { name: 'Suggestions', tag: 'Request features and report bugs', type: 'info', summary: 'Post feature ideas, bugs and translation fixes, vote on others and follow the status.' },
     surfer: { name: 'Surfer', tag: 'Three-lane endless runner', type: 'game', summary: 'A three-lane endless runner: dodge trains, jump barriers and roll under signs.' },

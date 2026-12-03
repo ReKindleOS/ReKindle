@@ -2662,14 +2662,20 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         id: 'guesswho',
         cat: 'games',
         title: 'Guess Who?',
-        summary: 'Ask yes/no questions to rule out characters and find the secret one.',
-        tags: 'guess who mystery character questions deduction detective logic',
+        summary: 'Ask yes/no questions to rule out characters and find the secret one. 1P, local 2P and live online.',
+        tags: 'guess who mystery character questions deduction detective logic 2 player live online pass and play',
         sub: 'Logic & puzzle',
         appHref: 'guesswho',
         appName: 'Guess Who?',
         related: ['akinator', 'sudoku'],
         body: `
-            <p>Guess Who? is a deduction game. The game picks one of sixteen characters, and you ask yes/no questions until you can identify them.</p>
+            <p>Guess Who? is a deduction game with three modes. Every mode uses the same sixteen characters and nine yes/no questions.</p>
+            <h2>Modes</h2>
+            <ul>
+                <li><b>1 Player</b> (this page): the game secretly picks a character and answers for you.</li>
+                <li><b>2 Players</b> (<a href="2pguesswho">2pguesswho</a>): pass the device; each player picks a secret and asks the other questions.</li>
+                <li><b>Live online</b> (<a href="liveguesswho">liveguesswho</a>): host a private game and share the code, or join a friend's game.</li>
+            </ul>
             <h2>How to play</h2>
             <ol>
                 <li>Tap a question such as <b>Glasses?</b> or <b>Hat?</b>.</li>
