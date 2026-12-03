@@ -746,7 +746,7 @@ hinge line down the centre, a muted "GUESS WHO?" plate, a face-down mystery-card
 slot, flip-frame cards with flip tabs, and a "FLIP TO ELIMINATE" base. Every UI colour is a
 neutral grey rather than sepia or pure black, keeping the e-ink screen calm; the character SVGs
 remain the high-contrast element. The question buttons sit above it as a card tray. The character
-images are background-cropped (72% size, top-aligned, 74px high) so the entire head fills the
+images are background-cropped (fixed 704×440 head crop, 74px high, contain) so the entire head fills the
 flip window instead of shrinking the whole half-body drawing into a thumbnail. The top status/tray is compact so the board keeps the vertical space. The 1P/2P/Live switcher was removed (2026-12-03); the home folder is the only mode
 chooser.
 `gwT()` is used in all three pages; a top-level `function t()` shadows `window.t` and recurses.

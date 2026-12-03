@@ -65,7 +65,7 @@
     // The cards use local CC0 Open Peeps SVGs. A background crop zooms the
     // head/shoulders instead of shrinking the whole half-body into the frame.
     function faceSvg(person) {
-        return '<span class="char-art" aria-hidden="true" style="background-image:url(\'assets/guesswho/' + person.id + '.svg\')"></span>';
+        return '<span class="char-art" aria-hidden="true" style="background-image:url(\'assets/guesswho/heads/' + person.id + '.svg\')"></span>';
     }
 
     window.GUESSWHO = {
