@@ -1302,7 +1302,6 @@
             if (!isEditMode) {
                 if (app.live && !showPlus && !app.isFolder) extraHtml += `<div class="live-label">LIVE</div>`;
                 else if (app.beta && !showPlus && !app.isFolder) extraHtml += `<div class="beta-label">BETA</div>`;
-                else if (app.new && !showPlus && !app.isFolder) extraHtml += `<div class="new-label">NEW</div>`;
                 else if (app.single && !showPlus && !app.isFolder) extraHtml += `<div class="one-p-label" data-i18n="badge.1p">1P</div>`;
 
                 if (app.cat === 'two_player' && !showPlus && !app.isFolder) extraHtml += `<div class="two-p-label" data-i18n="badge.2p">2P</div>`;

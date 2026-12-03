@@ -734,8 +734,10 @@ Three separate pages, sharing `js/guesswho-data.js` (characters, questions, `has
 | `2pguesswho.html` | pass-and-play for two | in-memory; secrets never leave the device |
 | `liveguesswho.html` | online for two | `games/guesswho/{matchId}`, listing `matchmaking/guesswho/{matchId}` |
 
-The 16 characters have unique 9-bit attribute combinations, so asking every question identifies
-exactly one person. Faces are inline SVG (hair/hat/beard/mustache/glasses/earrings), no emoji,
+The 16 characters have unique eight-question attribute combinations, so asking every question identifies
+exactly one person.
+Character art: 16 local SVGs generated from **Open Peeps** by Pablo Stanley (CC0 1.0) via DiceBear,
+stored in `assets/guesswho/` with `LICENSE.txt`. Do not replace them with official Guess Who/Hasbro art. Faces are inline SVG (hair/hat/beard/mustache/glasses/earrings), no emoji,
 canvas or animation. The board id is **`#guess-board`**, not `#board`: the legacy build injects a
 generic `#board { width:300px !important; height:300px !important }` patch, which clipped a 4×4
 grid. Cards are 24%-wide inline-block (four per row), because QtWebKit 538.1 has no usable grid.

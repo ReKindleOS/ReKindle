@@ -2669,7 +2669,7 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         appName: 'Guess Who?',
         related: ['akinator', 'sudoku'],
         body: `
-            <p>Guess Who? is a deduction game with three modes. Every mode uses the same sixteen characters and nine yes/no questions.</p>
+            <p>Guess Who? is a deduction game with three modes. Every mode uses the same sixteen characters and eight yes/no questions.</p>
             <h2>Modes</h2>
             <ul>
                 <li><b>1 Player</b> (this page): the game secretly picks a character and answers for you.</li>
@@ -2685,6 +2685,7 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             </ol>
             <p>A wrong guess removes that character and costs you a guess, but does not end the game. Your best score (questions plus wrong guesses) is saved on this device.</p>
             <div class="note"><b>Tip:</b> ask about an attribute that splits the remaining board roughly in half. That removes the most people per question.</div>
+            <p><small>Character art: <a href="https://www.openpeeps.com/">Open Peeps</a> by Pablo Stanley, CC0 (public domain).</small></p>
         `
     },
     {
