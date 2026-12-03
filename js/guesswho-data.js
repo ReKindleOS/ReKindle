@@ -62,10 +62,10 @@
         return null;
     }
 
-    // The cards use local CC0 Open Peeps SVGs. Keeping them as <img> means the
-    // browser can cache them and the page does not inflate its inline script.
+    // The cards use local CC0 Open Peeps SVGs. A background crop zooms the
+    // head/shoulders instead of shrinking the whole half-body into the frame.
     function faceSvg(person) {
-        return '<img class="char-art" src="assets/guesswho/' + person.id + '.svg" alt="" loading="eager">';
+        return '<span class="char-art" aria-hidden="true" style="background-image:url(\'assets/guesswho/' + person.id + '.svg\')"></span>';
     }
 
     window.GUESSWHO = {
