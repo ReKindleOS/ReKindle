@@ -741,11 +741,11 @@ stored in `assets/guesswho/` with `LICENSE.txt`. Do not replace them with offici
 canvas or animation. The board id is **`#guess-board`**, not `#board`: the legacy build injects a
 generic `#board { width:300px !important; height:300px !important }` patch, which clipped a 4×4
 grid. Cards are 24%-wide inline-block (four per row), because QtWebKit 538.1 has no usable grid.
-The whole app window is the black plastic game case (2026-12-03): black casing with rounded
-corners, a white hinge line and hinge bolts down the centre, a "GUESS WHO?" plate, a face-down
-mystery-card slot, white flip-frame cards with flip tabs, and a "FLIP TO ELIMINATE" base. The
-question buttons sit above it as a white-on-black card tray. The 1P/2P/Live switcher was removed
-(2026-12-03); the home folder is the only mode chooser.
+The whole app window is the white plastic game case (2026-12-03): rounded corners, a black hinge
+line and hinge bolts down the centre, a black "GUESS WHO?" plate, a face-down mystery-card slot,
+flip-frame cards with flip tabs, and a "FLIP TO ELIMINATE" base. The question buttons sit above it
+as a card tray. The 1P/2P/Live switcher was removed (2026-12-03); the home folder is the only mode
+chooser.
 `gwT()` is used in all three pages; a top-level `function t()` shadows `window.t` and recurses.
 
 **Local 2P:** Player 1 picks a secret, hands the device over, Player 2 picks one, then turns
