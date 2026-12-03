@@ -332,9 +332,12 @@ The gate deliberately exempts `/.well-known/acme-challenge/*` so Cloudflare can 
 custom-domain certificate; blocking it would eventually break HTTPS on `beta.rekindle.ink`.
 
 **Deploy:** `BETA_GATE_PASSPHRASE='…' npm run deploy:beta`. The passphrase is never committed
-or printed. Cookies last 90 days; rotating the passphrase and redeploying invalidates every
-existing cookie (the signing key is derived from it). Production is untouched — the gate only
-exists in `_deploy/beta`.
+or printed. If the variable is absent, `scripts/build-beta-gate.js` reads the first line of
+`~/.rekindle-beta-passphrase` (or `BETA_GATE_PASSPHRASE_FILE`), and otherwise prompts on a TTY;
+this keeps `npm run deploy:beta` usable from IDE tasks that do not inherit an interactive shell's
+exports. Run `npm run beta:passphrase` once to save it (hidden input, mode 600). Cookies last
+90 days; rotating the passphrase and redeploying invalidates every existing cookie (the signing
+key is derived from it). Production is untouched — the gate only exists in `_deploy/beta`.
 
 **Wrangler `--cwd` gotcha (critical):** `wrangler pages deploy <dir>` bundles `./functions`
 from `process.cwd()`, **not** from `<dir>/functions` (Wrangler 4.168 `deploy2()` uses

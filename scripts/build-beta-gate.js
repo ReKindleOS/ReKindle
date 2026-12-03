@@ -11,6 +11,11 @@
  * Usage:
  *   BETA_GATE_PASSPHRASE='<long passphrase>' npm run deploy:beta
  *
+ * If the env var is absent, the first line of ~/.rekindle-beta-passphrase (or
+ * BETA_GATE_PASSPHRASE_FILE) is used; if that is absent too and stdin is a TTY,
+ * the script prompts with a hidden input. This makes `npm run deploy:beta`
+ * usable from IDE tasks that do not inherit an interactive shell export.
+ *
  * The passphrase is never written to the repository or printed. Only its
  * SHA-256 hash and a cookie-signing key derived from it are embedded in the
  * deployment's Function, which Cloudflare does not serve as a static file.
@@ -19,7 +24,9 @@
  */
 const fs = require('fs-extra');
 const path = require('path');
+const os = require('os');
 const crypto = require('crypto');
+const { execFileSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 const MAIN = path.join(ROOT, '_deploy', 'main');
@@ -32,13 +39,47 @@ function fail(message) {
     process.exit(1);
 }
 
-const passphrase = (process.env.BETA_GATE_PASSPHRASE || '').replace(/^\s+|\s+$/g, '');
+function readPassphraseFile(file) {
+    try {
+        if (!file || !fs.existsSync(file)) return '';
+        const stat = fs.statSync(file);
+        if (stat.mode & 0o077) {
+            console.warn('WARNING: ' + file + ' is readable by other users; run chmod 600 on it.');
+        }
+        return String(fs.readFileSync(file, 'utf8')).split(/\r?\n/)[0].replace(/^\s+|\s+$/g, '');
+    } catch (e) {
+        return '';
+    }
+}
+
+function promptPassphrase() {
+    // Only prompt on a real terminal. CI/IDE tasks without a TTY fall through
+    // to the clear failure message instead of hanging a build.
+    if (!process.stdin.isTTY) return '';
+    try {
+        const out = execFileSync('bash', ['-c',
+            'printf "Beta passphrase: " >&2; if [ -t 0 ]; then IFS= read -rs p; else IFS= read -rs p </dev/tty; fi; printf "\\n" >&2; printf "%s" "$p"'
+        ], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] });
+        return String(out || '').replace(/^\s+|\s+$/g, '');
+    } catch (e) {
+        return '';
+    }
+}
+
+const passFile = process.env.BETA_GATE_PASSPHRASE_FILE ||
+    path.join(os.homedir(), '.rekindle-beta-passphrase');
+let passphrase = (process.env.BETA_GATE_PASSPHRASE || '').replace(/^\s+|\s+$/g, '');
+if (!passphrase) passphrase = readPassphraseFile(passFile);
+if (!passphrase) passphrase = promptPassphrase();
 
 if (!passphrase) {
     fail(
         'BETA_GATE_PASSPHRASE is not set.\n' +
         'The beta deployment is private, so the build refuses to produce an ungated artefact.\n\n' +
         "  BETA_GATE_PASSPHRASE='your long passphrase' npm run deploy:beta\n\n" +
+        'Or save it once in a private file (the script reads it automatically):\n' +
+        '  umask 077; read -rs BETA_GATE_PASSPHRASE; printf \'%s\\n\' "$BETA_GATE_PASSPHRASE" > ~/.rekindle-beta-passphrase\n\n' +
+        'Or set BETA_GATE_PASSPHRASE_FILE to another path.\n' +
         'Use at least ' + MIN_LENGTH + ' characters; a 4-6 word phrase is easier to type on a Kindle and much stronger than 8 digits.'
     );
 }

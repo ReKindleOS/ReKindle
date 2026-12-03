@@ -216,6 +216,18 @@ deploy:
 BETA_GATE_PASSPHRASE='<long passphrase>' npm run deploy:beta
 ```
 
+If the environment variable is omitted, `scripts/build-beta-gate.js` also accepts the passphrase
+from `~/.rekindle-beta-passphrase` (or `BETA_GATE_PASSPHRASE_FILE`) and otherwise prompts for it
+on an interactive terminal. The file is convenient for IDE tasks, which often do not inherit a
+shell `export`. Save it once with the helper (hidden input, mode 600):
+
+```bash
+npm run beta:passphrase
+```
+
+Then `npm run deploy:beta` works without prefixing the environment variable. To use a different
+path, set `BETA_GATE_PASSPHRASE_FILE`; the helper respects it too.
+
 Only a SHA-256 hash and a cookie-signing key derived from it are embedded in the beta Function.
 The gate covers `beta.rekindle.ink`, `beta.rekindle.pages.dev` and the deployment hash URL, and its
 sign-in page works without JavaScript on the Kindle browser. Rotating the passphrase and

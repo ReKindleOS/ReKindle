@@ -20,6 +20,7 @@ const assert = require('assert');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const vm = require('vm');
 const { spawnSync } = require('child_process');
 
@@ -204,11 +205,21 @@ async function main() {
     console.log('beta gate: build script fails closed');
 
     await test('build refuses without a passphrase', () => {
-        const env = Object.assign({}, process.env);
+        // Keep this hermetic: a real ~/.rekindle-beta-passphrase on the
+        // developer machine must not turn the fail-closed test green.
+        const emptyHome = fs.mkdtempSync(path.join(os.tmpdir(), 'rekindle-beta-home-'));
+        const env = Object.assign({}, process.env, {
+            HOME: emptyHome,
+            BETA_GATE_PASSPHRASE_FILE: path.join(emptyHome, 'missing-passphrase')
+        });
         delete env.BETA_GATE_PASSPHRASE;
-        const res = spawnSync(process.execPath, [BUILDER], { cwd: ROOT, env: env, encoding: 'utf8' });
-        assert.notStrictEqual(res.status, 0);
-        assert.ok((res.stderr + res.stdout).indexOf('BETA_GATE_PASSPHRASE is not set') !== -1);
+        try {
+            const res = spawnSync(process.execPath, [BUILDER], { cwd: ROOT, env: env, encoding: 'utf8' });
+            assert.notStrictEqual(res.status, 0);
+            assert.ok((res.stderr + res.stdout).indexOf('BETA_GATE_PASSPHRASE is not set') !== -1);
+        } finally {
+            fs.rmSync(emptyHome, { recursive: true, force: true });
+        }
     });
 
     await test('build refuses a short passphrase', () => {
