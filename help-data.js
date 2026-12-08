@@ -1430,9 +1430,11 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             <ul>
                 <li><b>Pen</b> draws a normal line.</li>
                 <li><b>Bold</b> switches to a thicker stroke.</li>
+                <li><b>Eraser</b> removes ink with a wide white stroke.</li>
+                <li><b>Save</b> downloads the drawing as a PNG.</li>
                 <li><b>Clear</b> wipes the canvas.</li>
             </ul>
-            <p>Draw directly on the canvas. There is no save, undo or export - it is a scratchpad. Take a screenshot if you need to keep something.</p>
+            <p>Draw directly on the canvas. Sketchpad is still a quick scratchpad - there is no undo or cloud library - but you can erase mistakes and save a PNG to your device.</p>
             <div class="note"><b>Want a permanent drawing?</b> Use <a href="#pixel">Pixel</a> for 1-bit art with a gallery, or <a href="#flipbook">Flipbook</a> for animation. Both save and can post to KindleChat.</div>
         `
     },
@@ -2128,6 +2130,7 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             <p>The smiley button opens a picker with Unicode emoji (shown as OpenMoji images, so they display correctly on Kindle) and a tab of ASCII art emoticons. The composer inserts the right form; type plain text normally.</p>
             <h2>Art gallery</h2>
             <p>Pixel art and flipbooks posted to chat appear in the <b>Gallery</b>. Tap an item to view it larger or play the animation. You can save pixel art from the gallery to your own drawings.</p>
+            <p><b>Reactions are shared with chat.</b> The reaction bar in the gallery reads and writes the same reactions as the art's message in general chat, and the tile shows the total. Use <b>Reply in Chat</b> to comment on the art in the general chat thread, or <b>View in Chat</b> to jump to the original message.</p>
             <h2>Safety and rules</h2>
             <ul>
                 <li>Be kind. No harassment, hate, spam, flooding or self-promotion.</li>
@@ -2203,7 +2206,7 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         appName: 'Topics',
         related: ['neighbourhood', 'kindlechat', 'safety'],
         body: `
-            <p>Topics is a discussion board. Each topic has a title, a short subheading, an icon and a thread of comments. Some topics include a poll.</p>
+            <p>Topics is a discussion board. Each topic has a title, a short subheading, an icon, the creator's name and a thread of comments. Some topics include a poll.</p>
             <h2>Creating a topic</h2>
             <ol>
                 <li>Tap <b>+ New</b>.</li>
@@ -3232,8 +3235,8 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         id: 'tictactoe',
         cat: 'games',
         title: 'Tic-Tac-Toe',
-        summary: 'The classic three-in-a-row game, with an easy or unbeatable hard AI.',
-        tags: 'tic tac toe noughts crosses easy hard minimax local live',
+        summary: 'The classic three-in-a-row game, with easy, medium or unbeatable hard AI.',
+        tags: 'tic tac toe noughts crosses easy medium hard minimax local live',
         badges: ['1P', '2P', 'LIVE'],
         sub: 'Cards & board',
         appHref: 'tictactoe',
@@ -3243,12 +3246,12 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             <p>Tic-Tac-Toe needs no introduction: place X or O on a 3x3 grid and be first to get three in a row.</p>
             <h2>Playing</h2>
             <ol>
-                <li>Choose <b>Easy</b> or <b>Hard</b>.</li>
+                <li>Choose <b>Easy</b>, <b>Medium</b> or <b>Hard</b>.</li>
                 <li>Tap an empty square to place your mark.</li>
                 <li>The computer replies. Three in a row wins; a full board is a draw.</li>
                 <li><b>Reset</b> starts a new round.</li>
             </ol>
-            <p>Easy plays randomly. Hard uses minimax, so it cannot be beaten - the best a human can achieve is a draw. Local and live versions use the same rules against another person.</p>
+            <p>Easy plays randomly. Medium mostly uses the best move but sometimes picks a random one, so a casual player can win. Hard uses minimax, so it cannot be beaten - the best a human can achieve is a draw. Local and live versions use the same rules against another person.</p>
             <div class="note"><b>Beat the easy AI:</b> take the centre, then create two threats at once. Against perfect play, a draw is the correct result.</div>
         `
     },

@@ -385,6 +385,139 @@
             cursor: not-allowed;
         }
 
+        /* Gallery reactions are the chat reactions on the shared art message
+           (kindlechat/messages/{id}/reactions), so appreciation is not a
+           second, disconnected vote store. */
+        .gallery-reactions {
+            width: 100%;
+            min-height: 18px;
+            margin-top: 3px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .gallery-reaction-total {
+            font-size: 0.65rem;
+            color: #555;
+            margin-right: 4px;
+        }
+
+        .gallery-reaction-mini {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.65rem;
+            margin: 0 2px;
+            color: #333;
+        }
+
+        .gallery-reaction-mini svg {
+            width: 14px;
+            height: 14px;
+            display: block;
+            margin-right: 1px;
+        }
+
+        .gallery-reaction-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            margin-top: 10px;
+        }
+
+        .gallery-reaction-label {
+            font-size: 0.7rem;
+            color: #555;
+            margin-right: 6px;
+        }
+
+        .gallery-reaction-chip {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid black;
+            background: white;
+            color: black;
+            padding: 2px 6px;
+            margin: 2px;
+            font-family: inherit;
+            font-size: 0.72rem;
+            cursor: pointer;
+            box-shadow: 1px 1px 0 black;
+        }
+
+        .gallery-reaction-chip:active {
+            transform: translate(1px, 1px);
+            box-shadow: none;
+        }
+
+        .gallery-reaction-chip.active {
+            background: black;
+            color: white;
+        }
+
+        .gallery-reaction-chip svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+            margin-right: 2px;
+        }
+
+        .gallery-reaction-chip.active svg {
+            filter: invert(1);
+        }
+
+        .gallery-reaction-plus {
+            width: 26px;
+            height: 24px;
+            line-height: 1;
+            font-weight: bold;
+            padding: 0;
+            justify-content: center;
+        }
+
+        .gallery-reaction-picker {
+            display: none;
+            width: 100%;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 4px;
+            margin-top: 6px;
+            max-width: 360px;
+        }
+
+        .gallery-reaction-picker.open {
+            display: grid;
+        }
+
+        .gallery-reaction-picker button {
+            border: 1px solid black;
+            background: white;
+            padding: 4px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .gallery-reaction-picker button.active {
+            background: black;
+        }
+
+        .gallery-reaction-picker button.active svg {
+            filter: invert(1);
+        }
+
+        .gallery-reaction-picker svg {
+            width: 24px;
+            height: 24px;
+            display: block;
+            margin: 0 auto;
+        }
+
+        .gallery-reaction-empty {
+            font-size: 0.7rem;
+            color: #555;
+        }
+
         /* CHAT HISTORY */
         #chat-history {
             flex: 1 1 0;
@@ -2259,6 +2392,9 @@
 
         // --- CONFIGURATION ---
         function showModal(msg, isConfirm, callback) {
+            // Replacing the generic modal content ends any art-reaction
+            // subscription (e.g. Report while the pixel-art modal is open).
+            detachGalleryModalReactions();
             var overlay = document.getElementById('modal-overlay');
             var generic = document.getElementById('generic-modal-content');
 
@@ -2300,6 +2436,7 @@
                 flipImg.dataset.playing = "false";
                 if (flipImg.playTimer) clearTimeout(flipImg.playTimer);
             }
+            detachGalleryModalReactions();
             var generic = document.getElementById('generic-modal-content');
             if (generic) {
                 generic.style.padding = '';
@@ -2369,6 +2506,180 @@
             batchSize: 20
         };
         var galleryRemovedHandler = null; // child_removed listener for art_index
+
+        // --- Gallery reactions are the chat reactions on the shared art ---
+        // The gallery used to be read-only. Rather than adding a second vote
+        // store, every tile and the art modal subscribe to the same
+        // kindlechat/messages/{id}/reactions node the message bubble uses, and
+        // the chips write back through toggleGeneralReactionRTDB(). Replying
+        // from the modal arms a normal chat reply, so comments are the replies
+        // to the shared art in general chat.
+        var galleryReactionCache = {};        // msgId -> reactions object
+        var galleryItemReactionRefs = {};     // msgId -> { ref, handler }
+        var galleryModalReactionRef = null;
+        var galleryModalReactionHandler = null;
+        var galleryModalMsgId = null;
+        var galleryReactionPickerOpen = false;
+
+        function reactionKeyOf(val) {
+            if (val && typeof val === 'object') return val.reaction || '';
+            return val || '';
+        }
+
+        function galleryReactionCounts(reactions) {
+            var counts = {};
+            if (!reactions || typeof reactions !== 'object') return counts;
+            for (var uid in reactions) {
+                if (!reactions.hasOwnProperty(uid)) continue;
+                var key = reactionKeyOf(reactions[uid]);
+                if (!key) continue;
+                counts[key] = (counts[key] || 0) + 1;
+            }
+            return counts;
+        }
+
+        function galleryReactionIcon(key) {
+            var icon = (typeof getReactionSvg === 'function') ? getReactionSvg(key) : '';
+            if (/^<svg[\s>]/i.test(icon)) return icon;
+            return escapeHtml(icon || key);
+        }
+
+        function galleryReactionSummaryHtml(reactions) {
+            var counts = galleryReactionCounts(reactions);
+            var keys = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+            var total = 0;
+            for (var i = 0; i < keys.length; i++) total += counts[keys[i]];
+            if (!total) return '';
+            var html = '<span class="gallery-reaction-total">' + total + (total === 1 ? ' reaction' : ' reactions') + '</span>';
+            for (var j = 0; j < keys.length && j < 3; j++) {
+                html += '<span class="gallery-reaction-mini">' +
+                    galleryReactionIcon(keys[j]) +
+                    '<span>' + counts[keys[j]] + '</span></span>';
+            }
+            return html;
+        }
+
+        function updateGalleryItemReactions(msgId, reactions) {
+            var tiles = document.querySelectorAll('.gallery-item');
+            for (var i = 0; i < tiles.length; i++) {
+                if (tiles[i].getAttribute('data-msg-id') !== msgId) continue;
+                var el = tiles[i].querySelector('.gallery-reactions');
+                if (el) el.innerHTML = galleryReactionSummaryHtml(reactions);
+                return;
+            }
+        }
+
+        function attachGalleryItemReactions(msgId) {
+            if (!socialRtdb || !msgId || galleryItemReactionRefs[msgId]) return;
+            var ref = socialRtdb.ref('kindlechat/messages/' + msgId + '/reactions');
+            var handler = ref.on('value', function (snap) {
+                var reactions = snap.val() || {};
+                galleryReactionCache[msgId] = reactions;
+                updateGalleryItemReactions(msgId, reactions);
+                if (galleryModalMsgId === msgId) renderGalleryReactionBar(msgId, reactions);
+            }, function () { /* rules/offline: keep the tile readable */ });
+            galleryItemReactionRefs[msgId] = { ref: ref, handler: handler };
+        }
+
+        function detachGalleryItemReactions() {
+            for (var id in galleryItemReactionRefs) {
+                if (!galleryItemReactionRefs.hasOwnProperty(id)) continue;
+                var entry = galleryItemReactionRefs[id];
+                try { entry.ref.off('value', entry.handler); } catch (e) { }
+            }
+            galleryItemReactionRefs = {};
+        }
+
+        function attachAllGalleryItemReactions() {
+            for (var i = 0; i < galleryState.items.length; i++) {
+                attachGalleryItemReactions(galleryState.items[i].id);
+            }
+        }
+
+        function attachGalleryModalReactions(msgId) {
+            detachGalleryModalReactions();
+            galleryModalMsgId = msgId;
+            var cached = galleryReactionCache[msgId];
+            if (cached) renderGalleryReactionBar(msgId, cached);
+            // The gallery tile listener already streams this node while the
+            // gallery is open. Only open a second listener when the modal was
+            // opened from chat, where no tile listener exists.
+            if (galleryItemReactionRefs[msgId] || !socialRtdb) return;
+            var ref = socialRtdb.ref('kindlechat/messages/' + msgId + '/reactions');
+            galleryModalReactionHandler = ref.on('value', function (snap) {
+                var reactions = snap.val() || {};
+                galleryReactionCache[msgId] = reactions;
+                if (galleryModalMsgId === msgId) renderGalleryReactionBar(msgId, reactions);
+            }, function () { });
+            galleryModalReactionRef = ref;
+        }
+
+        function detachGalleryModalReactions() {
+            if (galleryModalReactionRef && galleryModalReactionHandler) {
+                try { galleryModalReactionRef.off('value', galleryModalReactionHandler); } catch (e) { }
+            }
+            galleryModalReactionRef = null;
+            galleryModalReactionHandler = null;
+            galleryModalMsgId = null;
+        }
+
+        function renderGalleryReactionBar(msgId, reactions) {
+            var bar = document.getElementById('gallery-art-reactions');
+            if (!bar) return;
+            var counts = galleryReactionCounts(reactions);
+            var mine = reactionKeyOf((reactions || {})[currentUser ? currentUser.uid : '']);
+            var html = '<span class="gallery-reaction-label">' +
+                (window.t ? window.t('kindlechat.gallery.reactions', 'Reactions') : 'Reactions') + '</span>';
+            var total = 0;
+            var keys = Object.keys(counts);
+            for (var k = 0; k < keys.length; k++) total += counts[keys[k]];
+            if (!total) {
+                html += '<span class="gallery-reaction-empty">' +
+                    (window.t ? window.t('kindlechat.gallery.no_reactions', 'No reactions yet') : 'No reactions yet') +
+                    '</span>';
+            } else {
+                keys.sort(function (a, b) { return counts[b] - counts[a]; });
+                for (var i = 0; i < keys.length; i++) {
+                    var key = keys[i];
+                    html += '<button type="button" class="gallery-reaction-chip' + (mine === key ? ' active' : '') +
+                        '" onclick="toggleGalleryReaction(\'' + escapeJsString(msgId) + '\',\'' + escapeJsString(key) + '\')" title="' + escapeHtml(key) + '">' +
+                        galleryReactionIcon(key) + '<span>' + counts[key] + '</span></button>';
+                }
+            }
+            html += '<button type="button" class="gallery-reaction-chip gallery-reaction-plus" onclick="toggleGalleryReactionPicker()" title="' +
+                (window.t ? window.t('kindlechat.gallery.add_reaction', 'Add reaction') : 'Add reaction') + '">+</button>';
+            html += '<div class="gallery-reaction-picker' + (galleryReactionPickerOpen ? ' open' : '') + '" id="gallery-reaction-picker">';
+            for (var j = 0; j < FONT_REACTIONS.length; j++) {
+                var rk = FONT_REACTIONS[j];
+                html += '<button type="button"' + (mine === rk ? ' class="active"' : '') +
+                    ' onclick="toggleGalleryReaction(\'' + escapeJsString(msgId) + '\',\'' + escapeJsString(rk) + '\')" title="' + escapeHtml(rk) + '">' +
+                    galleryReactionIcon(rk) + '</button>';
+            }
+            html += '</div>';
+            bar.innerHTML = html;
+        }
+
+        function toggleGalleryReactionPicker() {
+            galleryReactionPickerOpen = !galleryReactionPickerOpen;
+            var picker = document.getElementById('gallery-reaction-picker');
+            if (picker) picker.classList.toggle('open', galleryReactionPickerOpen);
+        }
+
+        function toggleGalleryReaction(msgId, reaction) {
+            if (!currentUser) return;
+            toggleGeneralReactionRTDB(msgId, reaction);
+        }
+
+        function replyToGalleryArt(msgId, uid, username, contextText) {
+            hideModal();
+            jumpToMessage(msgId);
+            // jumpToMessage() shows its own "scroll up" hint for art outside
+            // the loaded window; do not arm a reply that has no visible parent.
+            if (!document.querySelector('.msg[data-msg-id="' + msgId + '"]')) return;
+            if (!replyTarget || replyTarget.msgId !== msgId) {
+                startReply(msgId, uid || '', username || 'user', contextText || 'Art', 'text');
+            }
+        }
 
         // --- DIRECT MESSAGES (social RTDB only) ---
         // All DM paths below are read from / written to socialRtdb, never the
@@ -3725,12 +4036,14 @@
             if (galleryState.items.length === 0) {
                 loadGallery(true);
             } else {
+                attachAllGalleryItemReactions();
                 attachGalleryRemovedListener();
             }
             applyDmLayout();
         }
 
         function closeGalleryView() {
+            detachGalleryItemReactions();
             var galleryView = document.getElementById('gallery-view');
             var chatView = document.getElementById('chat-view');
             if (!galleryView || !chatView) return;
@@ -5277,6 +5590,7 @@
             var loadMoreWrap = document.getElementById('gallery-load-more');
 
             if (reset) {
+                detachGalleryItemReactions();
                 galleryState.items = [];
                 galleryState.oldestTimestamp = null;
                 galleryState.noMore = false;
@@ -5408,9 +5722,12 @@
                 '<span class="gallery-type">' + typeLabel + '</span>' +
                 (timeStr ? ' <span style="color:#666;">' + timeStr + '</span>' : '') +
                 '</div>' +
-                (caption ? '<div class="gallery-info" style="margin-top:2px; color:#666;">' + caption + '</div>' : '');
+                (caption ? '<div class="gallery-info" style="margin-top:2px; color:#666;">' + caption + '</div>' : '') +
+                '<div class="gallery-reactions" data-reactions-for="' + escapeHtml(msgId) + '"></div>';
 
             grid.appendChild(item);
+            if (galleryReactionCache[msgId]) updateGalleryItemReactions(msgId, galleryReactionCache[msgId]);
+            attachGalleryItemReactions(msgId);
             resolveGalleryAuthor(msg.uid, item, avatarId);
         }
 
@@ -5480,7 +5797,7 @@
                     window.flipnoteData = window.flipnoteData || {};
                     window.flipnoteData[msgId] = msg.flipnote_data;
                     window.galleryFlipbookData = msg.flipnote_data;
-                    showFlipbookModal(msgId);
+                    showFlipbookModal(msgId, msg);
                 } else {
                     // A stale art_index row pointing at a text message/comment.
                     showGalleryArtUnavailable();
@@ -5534,7 +5851,13 @@
                 reportButtonHtml = '<div class="report-btn" style="width:auto; height:auto; padding:4px 10px; border-radius:0; font-size:0.8rem; opacity:1; margin-left:8px;" onclick="rekindleOpenReportModal({contentType:\'kindlechat\',contentId:\'' + safeMsgId2 + '\',contentPath:\'kindlechat/messages/' + safeMsgId2 + '\',reportedUserId:\'' + safeReportedUid + '\',contentSnapshot:\'' + safeSnapshot + '\'})" title="Report" data-i18n="kindlechat.btn.report">Report</div>';
             }
 
-            var galleryActionsHtml = '<div style="margin-top:15px; display:flex; justify-content:center; align-items:center;">' + saveButtonHtml + reportButtonHtml + '</div>';
+            var safeReplyContext = escapeJsString((caption || 'Pixel art').substring(0, 120));
+            var safeReplyUser = escapeJsString(msg.user || '');
+            var viewChatButtonHtml = '<button type="button" class="modal-btn" style="margin-left:8px;" onclick="jumpToMessage(\'' + escapeJsString(msgId || '') + '\')">' +
+                (window.t ? window.t('kindlechat.gallery.view_context', 'View in Chat') : 'View in Chat') + '</button>';
+            var replyButtonHtml = '<button type="button" class="modal-btn" style="margin-left:8px;" onclick="replyToGalleryArt(\'' + escapeJsString(msgId || '') + '\', \'' + escapeJsString(msg.uid || '') + '\', \'' + safeReplyUser + '\', \'' + safeReplyContext + '\')">' +
+                (window.t ? window.t('kindlechat.gallery.reply', 'Reply in Chat') : 'Reply in Chat') + '</button>';
+            var galleryActionsHtml = '<div style="margin-top:15px; display:flex; justify-content:center; align-items:center; flex-wrap:wrap;">' + saveButtonHtml + reportButtonHtml + viewChatButtonHtml + replyButtonHtml + '</div>';
 
             modalBox.style.padding = '0';
             modalBox.style.width = '560px';
@@ -5548,12 +5871,16 @@
                 '<div style="padding: 15px;">' +
                 '<img src="' + safeSrc + '" alt="' + escapeHtml(caption || 'Pixel art') + '" style="width:512px; height:512px; max-width:100%; border:2px solid black; image-rendering:pixelated; image-rendering:crisp-edges; display:block; margin:0 auto;">' +
                 (safeCaption ? '<div style="margin-top:10px; font-size:0.9rem; word-break:break-word;">' + safeCaption + '</div>' : '') +
+                '<div id="gallery-art-reactions" class="gallery-reaction-bar"></div>' +
                 galleryActionsHtml +
                 '</div>';
 
             modalBox.style.display = 'block';
             if (overlay) overlay.style.display = 'flex';
 
+            galleryReactionPickerOpen = false;
+            renderGalleryReactionBar(msgId, msg.reactions || {});
+            attachGalleryModalReactions(msgId);
             drawAvatar('pixel-modal-avatar', null);
             if (msg.uid && typeof window.rekindleFetchUserCard === 'function') {
                 window.rekindleFetchUserCard(rtdb, msg.uid, function (card) {
@@ -5573,7 +5900,8 @@
             }
         }
 
-        function showFlipbookModal(msgId) {
+        function showFlipbookModal(msgId, msg) {
+            msg = msg || {};
             var overlay = document.getElementById('modal-overlay');
             var generic = document.getElementById('generic-modal-content');
             var settings = document.getElementById('settings-modal-content');
@@ -5600,15 +5928,21 @@
                 '<img id="gallery-flipbook-img" src="' + escapeHtml(firstFrame) + '" style="width:100%; height:100%; image-rendering:pixelated; display:block;">' +
                 '<div id="gallery-flipbook-overlay" style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,0.1); font-size:2rem; color:white; text-shadow:1px 1px 0 black;">▶</div>' +
                 '</div>' +
+                '<div id="gallery-art-reactions" class="gallery-reaction-bar"></div>' +
                 '<div style="margin-top:15px; display:flex; justify-content:center; flex-wrap:wrap;">' +
                 '<button class="modal-btn" onclick="hideModal()" style="margin-right:8px;" data-i18n="common.close">Close</button>' +
                 '<button class="modal-btn" onclick="jumpToMessage(\'' + safeMsgId + '\')" data-i18n="kindlechat.gallery.view_context">View in Chat</button>' +
+                '<button class="modal-btn" style="margin-left:8px;" onclick="replyToGalleryArt(\'' + escapeJsString(msgId || '') + '\', \'' + escapeJsString(msg.uid || '') + '\', \'' + escapeJsString(msg.user || '') + '\', \'' + escapeJsString('Flipbook') + '\')">' +
+                (window.t ? window.t('kindlechat.gallery.reply', 'Reply in Chat') : 'Reply in Chat') + '</button>' +
                 '</div>' +
                 '</div>';
 
             modalBox.style.display = 'block';
             if (overlay) overlay.style.display = 'flex';
 
+            galleryReactionPickerOpen = false;
+            renderGalleryReactionBar(msgId, msg.reactions || {});
+            attachGalleryModalReactions(msgId);
             setTimeout(function () { playGalleryFlipbook(); }, 100);
         }
 

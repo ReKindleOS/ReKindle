@@ -41,4 +41,14 @@ assert.ok(validate < insert, 'validation must run before the composer is mutated
 assert.ok(fn.indexOf('if (!text) return;') < fn.indexOf('rekindleBuildReplyText'), 'empty text must return before building a reply');
 assert.ok(chat.indexOf('js/reply-text.js?v=1') !== -1, 'kindlechat must load the versioned helper');
 
+// Gallery appreciation is the chat reaction, not a second vote store.
+assert.ok(chat.indexOf("kindlechat/messages/' + msgId + '/reactions") !== -1,
+    'gallery must listen to the shared message reactions');
+assert.ok(chat.indexOf('function attachGalleryItemReactions') !== -1,
+    'gallery tiles must subscribe to reactions');
+assert.ok(chat.indexOf('function replyToGalleryArt') !== -1,
+    'gallery art must offer a reply-in-chat path');
+assert.ok(chat.indexOf("id=\"gallery-art-reactions\"") !== -1,
+    'pixel/flipbook modal must render the reaction bar');
+
 console.log('PASS - chat reply prefix');

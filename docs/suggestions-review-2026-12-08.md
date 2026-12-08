@@ -3,7 +3,13 @@
 I read the live Suggestions board (primary RTDB `suggestions`): **807 records**, of
 which **207 are still open** — 194 suggestions, 8 translation requests and 5
 problem reports. Everything below is based on that snapshot; the records were
-not modified.
+not modified at review time.
+
+> **Later on 2026-12-08:** the owner marked the Guess Who and downvote records
+> `done`, closed the two account reports, merged six duplicate clusters
+> (combining their upvotes into the canonical record) and closed five
+> non-suggestion rants. That leaves 183 open items; the appendix below is the
+> original 207-item snapshot.
 
 - **Fixed in this pass:** 2 (both problem reports).
 - **Already shipped / stale:** 3 (mark done or reply).

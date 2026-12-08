@@ -64,6 +64,27 @@ through every branch silently. A missing thumbnail also emitted `<img src="">`.
     to fix a stale row. A stale row is display-only and is ignored/cleared by
     the normal cleanup paths.
 
+## Gallery reactions are the chat reactions (2026-12-08)
+
+**Suggestion:** “upvotes for pixel and sketch” / “comment on images”. Rather
+than adding a second vote store to `art_index`, the gallery reuses the
+reactions that already exist on the shared art message:
+
+- `kindlechat.html` attaches a `value` listener to
+  `kindlechat/messages/{msgId}/reactions` for each rendered tile (detached on
+  gallery close / batch reset), so the tile summary and the art modal update
+  live when someone reacts in chat.
+- The pixel and flipbook modals render the same ten `FONT_REACTIONS`; a chip
+  calls `toggleGeneralReactionRTDB()`, which writes
+  `reactions/{uid}` under the message. The tile summary is read-only.
+- `Reply in Chat` arms a normal `startReply()` on the art message, so comments
+  are ordinary chat replies (visible in the thread and to moderation), not a
+  separate gallery comment table.
+- `art_index` stays worker-written. Do not add client writes for reaction
+  counts; the gallery derives them from the message node.
+- Listeners are per visible tile (20 per batch). If the gallery later grows a
+  larger page size, keep the listener count bounded.
+
 ## Regression checks
 
 ```bash

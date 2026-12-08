@@ -353,6 +353,23 @@ Verified with `favorites=["notes","calendar","kindlechat"]` and
 Calculator, including the featured KindleChat favorite; clicking Favorites and
 Recent survives a reload with the same tab and apps active.
 
+## 2026-12-08 Sketchpad tools, Tic-Tac-Toe medium and gallery reactions
+
+- **Sketchpad** (`napkin.html`): the title bar now fits Pen / Bold / Eraser /
+  Save / Clear at 800x1000 without wrapping; Eraser is a 16px white stroke and
+  Save downloads `sketchpad-<timestamp>.png`. Verified with the no-focus WebKit
+  harness; the eraser button shows the active (black) state.
+- **Tic-Tac-Toe** (`tictactoe.html`): Easy / Medium / Hard / Reset fit on one
+  row at 800x1000 and Medium shows the active state.
+- **KindleChat gallery** (`kindlechat.html`): the pixel-art modal renders
+  `Reactions [heart 2] [thumbsup 1] [+]` plus Save / View in Chat / Reply in
+  Chat, using the chat's own `FONT_REACTIONS` SVG icons. Screenshot taken with a
+  synthetic message; the login overlay is expected on a guest load. Tile
+  summaries use the same reaction node and are intentionally read-only.
+- **Topics** (`topics.html`): the author line under the subheading is resolved
+  with the existing `resolveAuthorName()` card lookup and links to the profile.
+  Not screenshot-verified because the board needs a signed-in session.
+
 ## 2026-12-08 favorite from a grouped folder tile
 
 - **Bug:** All Applications groups same-named game modes into a folder tile

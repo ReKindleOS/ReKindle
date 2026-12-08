@@ -41,7 +41,7 @@ Several games exist as both a single-player file and a multiplayer file. The sin
 
 ### Single-player games added
 
-*   **Tic-Tac-Toe** — `tictactoe.html` (vs CPU with Easy/Hard). Based on `2ptictactoe.html`; uses a minimax AI on Hard and random on Easy.
+*   **Tic-Tac-Toe** — `tictactoe.html` (vs CPU with Easy/Medium/Hard). Based on `2ptictactoe.html`; uses a minimax AI on Hard, a 35% random-move mix on Medium, and random on Easy.
 *   **Connect 4** — `connect4.html` (vs CPU with Easy/Hard). Based on `2pconnect4.html`; supports the same 4-in-a-row and 5-in-a-row toggle. Hard mode uses minimax with alpha-beta pruning to depth 4 plus a heuristic window evaluation.
 *   **Dots & Boxes** — `dotsandboxes.html` (vs CPU with Easy/Hard). Based on `2pdotsandboxes.html`. Easy is greedy-box. Hard completes boxes, avoids giving the opponent a 3-sided box, and prefers moves that set up future boxes.
 *   **Battleship** — `battleship.html` (vs CPU). Based on `2pbattleships.html`. Player places ships manually or with Auto; CPU places ships randomly and fires using hunt/target mode after a hit.

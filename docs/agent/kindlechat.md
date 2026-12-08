@@ -234,6 +234,8 @@ A second flood exposed a gap the four-slot design could not cover. On 2026-11-24
 
 **Files:** `workers/rekindle-moderate/worker.js` (`evaluateChatLongDuplicate`, `evaluateChatSpam`, `activeChatMute`, `consumeRateLimitToken`), `js/spam-guard.js` (`?v=3` in `kindlechat.html`), `scripts/test-chat-spam.js`.
 
+**Gallery reactions (2026-12-08):** the art gallery is no longer read-only. Each visible tile subscribes to `kindlechat/messages/{id}/reactions`, the pixel/flipbook modal renders the same reactions and writes through `toggleGeneralReactionRTDB()`, and “Reply in Chat” arms a normal reply so comments stay in the chat thread. See [pixel-art.md](pixel-art.md#gallery-reactions-are-the-chat-reactions-2026-12-08). Do not add a separate gallery vote store to `art_index`.
+
 **`kindlechat/user_recent` is retired (2026-10-20).** Nothing reads or writes it any more: the chat guard uses the rate-limit bucket, and the old per-type duplicate checks for topics / topic comments / neighbourhood posts & comments were deleted along with `checkUserRecentContent()`, `recordUserRecentContent()`, `cleanupUserRecentContent()` and `rtdbSocialPutSimple()` — they spent one RTDB read per post and could never match (nothing had recorded since 2026-09-21). Do not bring the pattern back unless the writer is awaited (`ctx.waitUntil()` when it runs after the response); a fire-and-forget writer is exactly what killed it. The stale RTDB node (111 users, ~175 entries) and its `rtdb-social-rules.json` block are still there and harmless; delete the node if you want the storage back.
 
 ## KindleChat Direct Messages (2026-10-20)
