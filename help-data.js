@@ -2638,6 +2638,7 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             </ol>
             <p>There is no timer. The best score is stored on this device, and if you are signed in, each finished run is submitted to the global leaderboard.</p>
             <div class="note"><b>Tip:</b> common answers such as paper, fire, water, wind, ice and hammer are also prompts, so the game can chain from your own answer. If the next prompt looks unrelated, your answer was not one of the game's prompt words.</div>
+            <p class="help-credit">Inspired by <a href="https://www.whatbeatsrock.com/">What Beats Rock</a> by khoi and kyle. The ReKindle prompt list and icons are original.</p>
         `
     },
     {

@@ -2133,7 +2133,7 @@ const APPS = [
         id: 'wordbeats',
         name: 'What Beats Rock?',
         cat: 'games',
-        icon: '<circle cx="9" cy="22" r="5" fill="white" stroke="black" stroke-width="2"/><rect x="14" y="8" width="11" height="14" fill="white" stroke="black" stroke-width="2"/><line x1="16" y1="12" x2="23" y2="12" stroke="black" stroke-width="1.5"/><line x1="16" y1="16" x2="23" y2="16" stroke="black" stroke-width="1.5"/><path d="M19 24 L24 29 M24 24 L19 29" stroke="black" stroke-width="2"/>'
+        icon: '<path d="M5 22 L8 12 L16 7 L25 12 L28 22 L21 27 H11 Z" fill="white" stroke="black" stroke-width="2" stroke-linejoin="round"/><path d="M10 20 L14 16 M20 17 L24 21" stroke="black" stroke-width="1.5"/>'
     },
     {
         id: 'wordle',
