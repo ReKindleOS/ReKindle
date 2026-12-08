@@ -198,6 +198,35 @@ const T0 = Date.parse('2026-10-19T14:58:00Z');
     );
     assert(!different.blocked, 'a different long message must not be blocked');
 
+    /* ---------------------------------------------------------------- */
+    /* 6. Editing a long message is not repetition (2026-12-04 report)   */
+    /* ---------------------------------------------------------------- */
+    // Users resend a long paragraph with a few words changed to fix a typo
+    // (especially on a Kindle keyboard). The near-repeat rule used to treat
+    // those edits as flood copies, and three blocks escalated to a 10-minute
+    // mute. Exact copies must still be blocked, but edits must pass.
+    let editBucket = { rep: '', dups: '', strikes: [], muteUntil: 0 };
+    const draft = 'i think the new chess lobby looks really good but the timer is a little too short for slow kindles';
+    const edits = [
+        draft,
+        'i think the new chess lobby looks really nice but the timer is a little too short for old kindles',
+        'i think the new chess lobby looks quite nice but the timer is a little too tight for old kindles',
+        'i think the new chess lobby looks quite nice but the timer is still too tight for very old kindles'
+    ];
+    const editResults = [];
+    for (let i = 0; i < edits.length; i++) {
+        const at = T0 + i * 20000;
+        const out = evaluateChatSpam(editBucket, edits[i], at, false);
+        editBucket = { rep: out.rep, dups: out.dups, strikes: out.strikes, muteUntil: out.muteUntil };
+        editResults.push(out);
+    }
+    assert(!editResults.some(r => r.blocked), 'editing a long message must not be blocked: ' +
+        JSON.stringify(editResults.map(r => r.blocked && r.blocked.message)));
+
+    // The exact same long post is still a duplicate.
+    const repeatLong = evaluateChatSpam(editBucket, draft, T0 + 2 * MIN, false);
+    assert(repeatLong.blocked, 'the exact same long message must still be blocked');
+
     // Stretched variants share a token-set fingerprint: USSRRR... vs USSRRRRR...
     const stretchedA = evaluateChatSpam({ rep: '', dups: '', strikes: [], muteUntil: 0 }, 'USSR' + 'R'.repeat(120), T0, false);
     const stretchedB = evaluateChatSpam(

@@ -1100,14 +1100,32 @@
             });
         }
 
+        // All Applications groups same-named apps (Dots & Boxes 1P/2P/Live,
+        // Chess, Connect 4, ...) into a folder tile whose id is
+        // `folder_<primaryId>`. That id is not in APPS, so a favourite saved
+        // from a folder tile used to be silently dropped by shelfData()
+        // ("Dots and Boxes not in Favorites", 2026-12-07). Resolve folder ids
+        // back through the same grouping so the shelf can render them.
+        let groupedAppsCache = null;
+        function resolveFavoriteApp(id) {
+            if (!id) return null;
+            const direct = APPS.find(app => app.id === id);
+            if (direct) return direct;
+            if (String(id).indexOf('folder_') === 0) {
+                if (!groupedAppsCache) groupedAppsCache = getGroupedApps(APPS);
+                return groupedAppsCache.find(app => app.id === id) || null;
+            }
+            return null;
+        }
+
         function toggleFavorite(appId, event) {
             event.preventDefault(); event.stopPropagation();
             if (favoriteApps.includes(appId)) { favoriteApps = favoriteApps.filter(id => id !== appId); }
             else {
                 favoriteApps.push(appId);
                 favoriteApps.sort((idA, idB) => {
-                    const a = APPS.find(app => app.id === idA);
-                    const b = APPS.find(app => app.id === idB);
+                    const a = resolveFavoriteApp(idA);
+                    const b = resolveFavoriteApp(idB);
                     if (!a) return 1; if (!b) return -1;
                     return a.name.localeCompare(b.name);
                 });
@@ -1603,7 +1621,7 @@
 
         function shelfData() {
             const recent = (recentHidden || isEditMode) ? [] : getVisibleRecentApps();
-            let favorites = favoriteApps.map(function (id) { return APPS.find(function (app) { return app.id === id; }); })
+            let favorites = favoriteApps.map(resolveFavoriteApp)
                 .filter(function (app) { return app && hiddenApps.indexOf(app.id) === -1; });
             if (gamesDisabled) favorites = favorites.filter(function (app) { return app.cat !== 'games' && app.cat !== 'two_player' && app.cat !== 'live_game'; });
             let featured = [];

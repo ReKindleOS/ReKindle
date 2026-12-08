@@ -353,6 +353,25 @@ Verified with `favorites=["notes","calendar","kindlechat"]` and
 Calculator, including the featured KindleChat favorite; clicking Favorites and
 Recent survives a reload with the same tab and apps active.
 
+## 2026-12-08 favorite from a grouped folder tile
+
+- **Bug:** All Applications groups same-named game modes into a folder tile
+  (`folder_<primaryId>`, e.g. `folder_dotsandboxes` for 1P/2P/Live Dots &
+  Boxes). `toggleFavorite()` stored that folder id, but `shelfData()` resolved
+  favourites with `APPS.find(app => app.id === id)`, and folder ids are not in
+  `APPS`. The favourite was saved (and synced to Firestore) but the Favorites
+  shelf silently dropped it — the 2026-12-07 "Dots and Boxes not in Favorites"
+  report. Affected every grouped game: Chess, Checkers, Connect 4, Uno,
+  Yahtzee, Battleship, Guess Who and Tic-Tac-Toe.
+- **Fix:** `resolveFavoriteApp(id)` in `js/home.js` falls back to
+  `getGroupedApps(APPS)` for `folder_*` ids. The shelf now renders the folder
+  tile (its click still opens the mode chooser) and older saved folder ids
+  start working without a migration.
+- Verified with `window.toggleFavorite('folder_dotsandboxes')` at 800x1000: the
+  Favorites shelf renders the Dots & Boxes tile (clicking it still opens the
+  mode chooser), and the saved `rekindle_favorites` value is
+  `folder_dotsandboxes`.
+
 ## 2026-11-24 dashboard title bars removed
 
 The 8px solid black `border-left` on `.dashboard-widget-title` (Local Time,

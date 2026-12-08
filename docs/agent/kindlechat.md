@@ -197,7 +197,7 @@ kindlechat/server_rate_limits/{uid}/kindlechat
     rep: "1792422156000:2741339713:261238937:261238937|..." }   // last 4 message shapes, newest first
 ```
 
-Each entry is `<timestamp>:<textHash>:<dominantHash>:<tokenHashes>` — hashes only, never message text (≤ ~350 bytes). Because the old `user_recent` check+record+cleanup are removed from the chat path, posting a message now costs **2 RTDB ops instead of 5**.
+Each entry is `<timestamp>:<textHash>:<dominantHash>:<tokenHashes>:<length>` — hashes and a character count only, never message text (≤ ~400 bytes). Because the old `user_recent` check+record+cleanup are removed from the chat path, posting a message now costs **2 RTDB ops instead of 5**.
 
 **Matching (`chatTextShapes` + `evaluateChatRepetition`):**
 1. Normalise: lowercase, strip non-letter/digit, drop `@mentions` (conversation context, not content).
@@ -207,6 +207,8 @@ Each entry is `<timestamp>:<textHash>:<dominantHash>:<tokenHashes>` — hashes o
 5. **Block** when the 2nd matching shape is already in the 10-minute window (so a user gets two near-identical messages, the third is rejected) or when the same text repeats within 5 minutes. Response: `429 { allowed:false, error, retryAfter }`.
 
 Blocked attempts are still recorded (the evaluation runs before the POST is rejected), so hammering send cannot outlast the window — it just extends it and burns rate-limit tokens.
+
+**Long-message edits are not repeats (2026-12-08).** The near-repeat rule (step 4) now applies only when at least one of the two messages is under 40 characters. A user resending a long paragraph with a few words changed used to match at Jaccard ~0.7-0.8, get "You just sent that message", and — after three attempts — a 10-minute mute (2026-12-04 report: "says i sent something already when i changed it by four words ... then later i get a temp ban"). Exact copies are still caught by the 5-minute text hash and by the long-duplicate `dups` ring, and real floods (repeated `hello`, letter mash, the 2026-11-24 anthem) always have a dominant word/letter, which still matches at any length. The stored shape carries the normalised character count (`len` / client `n`) so an entry is judged by the length it was sent at; old entries without the field are treated as short and age out of the 10-minute window.
 
 **Measured behaviour** on the real transcript (`scripts/test-chat-spam.js`): 14 of the 27 flood lines blocked, starting at the 3rd `hello` variant and covering the entire "hello loop"; the substantive lines (`im not gonna stop saying…`, `ima njot stop spamming…`, the sign-off) still pass. Replaying 500 real messages from a normal 3-hour session produced **3 blocks, all exact duplicates** (`k.`, `Hi`, `¯\_(ツ)_/¯`) — no false positives from the near-repeat rule. An earlier content-agnostic flood cap (N messages per minute) was rejected because real users in that session hit 6 messages/minute and 17 per 5 minutes.
 
@@ -230,7 +232,7 @@ A second flood exposed a gap the four-slot design could not cover. On 2026-11-24
 
 **Measured on the real 24 h transcript (7,107 messages):** the flood is cut on the 2nd anthem, muted on the 4th, and the 9 later attempts rejected. No respectful user was muted or blocked by the long ring; the only other blocks were pre-existing short-message duplicate/near-repeat blocks (single messages) and a second account repeatedly pasting "I want potato chips" / "Join boys vs girls", which the ring blocked twice. `scripts/test-chat-spam.js` replays the interleaved transcript, the stretched-variant case and the mute escalation.
 
-**Files:** `workers/rekindle-moderate/worker.js` (`evaluateChatLongDuplicate`, `evaluateChatSpam`, `activeChatMute`, `consumeRateLimitToken`), `js/spam-guard.js` (`?v=2` in `kindlechat.html`), `scripts/test-chat-spam.js`.
+**Files:** `workers/rekindle-moderate/worker.js` (`evaluateChatLongDuplicate`, `evaluateChatSpam`, `activeChatMute`, `consumeRateLimitToken`), `js/spam-guard.js` (`?v=3` in `kindlechat.html`), `scripts/test-chat-spam.js`.
 
 **`kindlechat/user_recent` is retired (2026-10-20).** Nothing reads or writes it any more: the chat guard uses the rate-limit bucket, and the old per-type duplicate checks for topics / topic comments / neighbourhood posts & comments were deleted along with `checkUserRecentContent()`, `recordUserRecentContent()`, `cleanupUserRecentContent()` and `rtdbSocialPutSimple()` — they spent one RTDB read per post and could never match (nothing had recorded since 2026-09-21). Do not bring the pattern back unless the writer is awaited (`ctx.waitUntil()` when it runs after the response); a fire-and-forget writer is exactly what killed it. The stale RTDB node (111 users, ~175 entries) and its `rtdb-social-rules.json` block are still there and harmless; delete the node if you want the storage back.
 

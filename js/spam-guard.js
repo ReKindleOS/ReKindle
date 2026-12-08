@@ -76,7 +76,7 @@
             .replace(/[^\p{L}\p{N}\s]/gu, ' ')
             .replace(/\s+/g, ' ')
             .trim();
-        if (!raw) return { toks: [], dom: '' };
+        if (!raw) return { toks: [], dom: '', len: 0 };
 
         var cleaned = raw.replace(/(.)\1+/g, '$1');
         var words = cleaned.split(' ');
@@ -116,7 +116,7 @@
         for (var o = 0; o < order.length && toks.length < MAX_TOKENS; o++) {
             toks.push(hashText(order[o]));
         }
-        return { toks: toks, dom: dominant };
+        return { toks: toks, dom: dominant, len: normalizeForDedupe(text).length };
     }
 
     function tokenOverlap(a, b) {
@@ -131,6 +131,12 @@
 
     function shapesMatch(shape, entry) {
         if (shape.dom && entry.d && shape.dom === entry.d) return true;
+        // Long messages are edited, not spammed. Resending a paragraph with a
+        // few words changed is normal, and token overlap still rates the two
+        // versions as ~70-80% identical. Exact copies are caught below and by
+        // the long-duplicate ring; floods have a dominant word/letter, which
+        // the check above already caught. Mirrors the worker.
+        if (shape.len >= LONG_MIN_CHARS && entry.n >= LONG_MIN_CHARS) return false;
         return tokenOverlap(shape.toks, entry.k ? entry.k.split(' ') : []) >= SIMILARITY;
     }
 
@@ -268,7 +274,8 @@
             t: now,
             h: hashText(normalized),
             d: shape.dom,
-            k: shape.toks.join(' ')
+            k: shape.toks.join(' '),
+            n: shape.len
         };
         var list = [entry].concat(recentEntries(now)).slice(0, MAX_ENTRIES);
         writeStore(list);

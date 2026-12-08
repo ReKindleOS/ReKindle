@@ -2036,7 +2036,11 @@ function chatTextShapes(text) {
     }
     return {
         toks: order.slice(0, CHAT_REP_MAX_TOKENS).map(hashDedupeKey),
-        dom: dominant
+        dom: dominant,
+        // Length drives the near-repeat exemption below. Keep it in the
+        // stored entry too: an edited long message must be compared as a
+        // long message, not just against the shape of the new text.
+        len: normalizeForDedupe(text).length
     };
 }
 
@@ -2048,13 +2052,19 @@ function decodeChatRep(rep) {
         if (bits.length < 3) continue;
         const t = Number(bits[0]);
         if (!t) continue;
-        out.push({ t: t, h: bits[1] || "", dom: bits[2] || "", toks: bits[3] ? bits[3].split(" ").filter(Boolean) : [] });
+        out.push({
+            t: t,
+            h: bits[1] || "",
+            dom: bits[2] || "",
+            toks: bits[3] ? bits[3].split(" ").filter(Boolean) : [],
+            len: Number(bits[4]) || 0
+        });
     }
     return out;
 }
 
 function encodeChatRep(entries) {
-    return entries.map(e => e.t + ":" + e.h + ":" + (e.dom || "") + ":" + (e.toks || []).join(" ")).join("|");
+    return entries.map(e => e.t + ":" + e.h + ":" + (e.dom || "") + ":" + (e.toks || []).join(" ") + ":" + (e.len || 0)).join("|");
 }
 
 function chatTokenOverlap(a, b) {
@@ -2069,6 +2079,15 @@ function chatTokenOverlap(a, b) {
 
 function chatShapesMatch(shape, entry) {
     if (shape.dom && entry.dom && shape.dom === entry.dom) return true;
+    // Long messages are edited, not spammed: resending a paragraph with a few
+    // words changed is normal (Kindle keyboards make full rewrites painful),
+    // and Jaccard still sees the two versions as ~70-80% identical. Exact
+    // duplicates and identical token sets are caught by the dups ring, and
+    // real floods have a dominant word/letter, which is checked above. So do
+    // not apply the near-repeat rule to two substantial messages.
+    // (2026-12-04 report: "says i sent something already when i changed it by
+    // four words ... then later i get a temp ban".)
+    if (shape.len >= CHAT_LONG_DUP_MIN_CHARS && entry.len >= CHAT_LONG_DUP_MIN_CHARS) return false;
     return chatTokenOverlap(shape.toks, entry.toks) >= CHAT_REP_SIMILARITY;
 }
 
@@ -2125,8 +2144,8 @@ function evaluateChatRepetition(rep, text, now, isArt) {
         }
     }
 
-    const shape = isArt ? { toks: [], dom: "" } : chatTextShapes(text);
-    const next = [{ t: now, h: textHash, dom: shape.dom, toks: shape.toks }]
+    const shape = isArt ? { toks: [], dom: "", len: 0 } : chatTextShapes(text);
+    const next = [{ t: now, h: textHash, dom: shape.dom, toks: shape.toks, len: shape.len }]
         .concat(entries)
         .slice(0, CHAT_REP_MAX_ENTRIES);
     return { blocked: blocked, rep: encodeChatRep(next) };
@@ -2200,7 +2219,7 @@ function activeChatMute(bucket, now) {
 // token bucket, so this adds no Firebase operations.
 function evaluateChatSpam(bucket, text, now, isArt) {
     // Pixel-art grid data is not chat text: skip the (large) string shaping.
-    const shape = isArt ? { toks: [], dom: "" } : chatTextShapes(text);
+    const shape = isArt ? { toks: [], dom: "", len: 0 } : chatTextShapes(text);
     const repEval = evaluateChatRepetition(bucket.rep, text, now, isArt);
     let blocked = repEval.blocked;
     let dups = bucket.dups;

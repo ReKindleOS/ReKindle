@@ -3,7 +3,7 @@ const ASSETS_TO_CACHE = [
     './',
     './index.html',
     './css/home.css?v=22',
-    './js/home.js?v=26',
+    './js/home.js?v=27',
     './js/home-deps.js?v=9',
     './js/firebase-loader.js?v=1',
     './icons.js?v=15',
