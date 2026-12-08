@@ -51,4 +51,18 @@ assert.ok(chat.indexOf('function replyToGalleryArt') !== -1,
 assert.ok(chat.indexOf("id=\"gallery-art-reactions\"") !== -1,
     'pixel/flipbook modal must render the reaction bar');
 
+// Live Games picker: one-shot matchmaking read on click, never a listener.
+['liveuno', 'livechess', 'livecheckers', 'liveconnect4', 'livedotsandboxes',
+ 'livetictactoe', 'liveyahtzee', 'liveguesswho', 'livepictionary'].forEach(function (page) {
+    assert.ok(fs.existsSync(path.join(ROOT, page + '.html')), page + '.html must exist');
+});
+assert.ok(chat.indexOf('id="games-btn"') !== -1, 'composer must render the Games button');
+assert.ok(chat.indexOf('function openLiveGamesModal') !== -1, 'Games button must open the picker');
+assert.ok(chat.indexOf("rtdb.ref('matchmaking').once('value')") !== -1,
+    'the picker must read matchmaking once');
+assert.ok(chat.indexOf("rtdb.ref('matchmaking').on(") === -1,
+    'the picker must not attach a matchmaking listener');
+assert.ok(chat.indexOf("ref('games/' + item.gameType + '/' + item.matchId).once('value')") !== -1,
+    'the picker must validate candidate lobbies once');
+
 console.log('PASS - chat reply prefix');

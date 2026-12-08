@@ -353,6 +353,14 @@ Verified with `favorites=["notes","calendar","kindlechat"]` and
 Calculator, including the featured KindleChat favorite; clicking Favorites and
 Recent survives a reload with the same tab and apps active.
 
+## 2026-12-08 KindleChat Live Games button
+
+- The game-controller button sits left of Pixel/Flipbook/ASCII in the composer.
+- The modal fits at 800x1000 with “Start a new game” tiles and a scrollable
+  “Join a game” list; the guest login overlay is expected until signed in.
+- The lobby read is click-only: open the modal (or Refresh) to fetch. No
+  matchmaking listener is attached at page load.
+
 ## 2026-12-08 Sketchpad tools, Tic-Tac-Toe medium and gallery reactions
 
 - **Sketchpad** (`napkin.html`): the title bar now fits Pen / Bold / Eraser /

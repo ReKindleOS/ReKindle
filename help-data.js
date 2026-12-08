@@ -2131,6 +2131,8 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
             <h2>Art gallery</h2>
             <p>Pixel art and flipbooks posted to chat appear in the <b>Gallery</b>. Tap an item to view it larger or play the animation. You can save pixel art from the gallery to your own drawings.</p>
             <p><b>Reactions are shared with chat.</b> The reaction bar in the gallery reads and writes the same reactions as the art's message in general chat, and the tile shows the total. Use <b>Reply in Chat</b> to comment on the art in the general chat thread, or <b>View in Chat</b> to jump to the original message.</p>
+            <h2>Live games</h2>
+            <p>The game-controller button next to Pixel and Flipbook opens <b>Live Games</b>. Pick a game to start a lobby, or use <b>Refresh</b> under “Join a game” to see open lobbies; tap one to join. The lobby list is read only when you open or refresh the picker, so it does not add background Firebase traffic.</p>
             <h2>Safety and rules</h2>
             <ul>
                 <li>Be kind. No harassment, hate, spam, flooding or self-promotion.</li>
