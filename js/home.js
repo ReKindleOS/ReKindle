@@ -27,6 +27,21 @@
             hiddenApps = [];
         }
 
+        // Removed from the dashboard on 2026-12-08: the fixed-answer
+        // "What Beats Rock?" quiz is too shallow for a permanent home-screen
+        // slot. The page stays reachable by URL, but it is not in the grid,
+        // search, recents, favourites or the For You shelves.
+        const HIDDEN_FROM_HOME = { wordbeats: true };
+        try {
+            if (typeof APPS !== 'undefined' && Array.isArray(APPS)) {
+                for (let i = APPS.length - 1; i >= 0; i--) {
+                    if (HIDDEN_FROM_HOME[APPS[i].id]) APPS.splice(i, 1);
+                }
+            }
+        } catch (e) {
+            console.warn('Could not hide removed home apps:', e && e.message);
+        }
+
         let isEditMode = false;
         let isFirebaseAvailable = false;
         // First-run copy of #login-msg, captured before an error/status message
