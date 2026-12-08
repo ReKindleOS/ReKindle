@@ -2617,6 +2617,30 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         `
     },
     {
+        id: 'wordbeats',
+        cat: 'games',
+        title: 'What Beats Rock?',
+        summary: 'Type something that beats each prompt before you run out of lives.',
+        tags: 'what beats rock paper scissors word game typing quiz lives score leaderboard',
+        sub: 'Word games',
+        appHref: 'wordbeats',
+        appName: 'What Beats Rock?',
+        related: ['anagrams', 'wordsearch', 'trivia'],
+        body: `
+            <p>What Beats Rock? asks you to name something that beats the word on screen. Rock is only the first prompt; the answer you type often becomes the next question.</p>
+            <h2>How to play</h2>
+            <ol>
+                <li>Read the prompt, such as "What beats rock?".</li>
+                <li>Type an answer and press <b>Submit</b> (or Enter). Paper, hammer, dynamite, water and several other answers all beat rock.</li>
+                <li>A correct answer scores 100 points and moves to the next prompt.</li>
+                <li>A wrong answer costs one of your three lives and shows a few possible answers.</li>
+                <li>When all three lives are gone, the round ends. <b>Play Again</b> starts a fresh run; <b>New</b> resets at any time.</li>
+            </ol>
+            <p>There is no timer. The best score is stored on this device, and if you are signed in, each finished run is submitted to the global leaderboard.</p>
+            <div class="note"><b>Tip:</b> common answers such as paper, fire, water, wind, ice and hammer are also prompts, so the game can chain from your own answer. If the next prompt looks unrelated, your answer was not one of the game's prompt words.</div>
+        `
+    },
+    {
         id: 'nerdle',
         cat: 'games',
         title: 'Nerdle',

@@ -2130,6 +2130,12 @@ const APPS = [
         icon: '<text x="4" y="10" font-size="8" font-family="monospace" fill="black" stroke="none" font-weight="bold">S E A</text><text x="4" y="19" font-size="8" font-family="monospace" fill="black" stroke="none" font-weight="bold">R C H</text><text x="4" y="28" font-size="8" font-family="monospace" fill="black" stroke="none" font-weight="bold">K E Y</text><rect x="1" y="3" width="30" height="9" rx="4" stroke="black" stroke-width="1.5" fill="none"/>'
     },
     {
+        id: 'wordbeats',
+        name: 'What Beats Rock?',
+        cat: 'games',
+        icon: '<circle cx="9" cy="22" r="5" fill="white" stroke="black" stroke-width="2"/><rect x="14" y="8" width="11" height="14" fill="white" stroke="black" stroke-width="2"/><line x1="16" y1="12" x2="23" y2="12" stroke="black" stroke-width="1.5"/><line x1="16" y1="16" x2="23" y2="16" stroke="black" stroke-width="1.5"/><path d="M19 24 L24 29 M24 24 L19 29" stroke="black" stroke-width="2"/>'
+    },
+    {
         id: 'wordle',
         name: 'Wordle',
         cat: 'games',

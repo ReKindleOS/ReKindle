@@ -47,6 +47,7 @@ Several games exist as both a single-player file and a multiplayer file. The sin
 *   **Battleship** — `battleship.html` (vs CPU). Based on `2pbattleships.html`. Player places ships manually or with Auto; CPU places ships randomly and fires using hunt/target mode after a hit.
 *   **Uno** — `uno.html` (solo vs bots). A wrapper that launches `liveuno.html?single=1`. The live game detects the `single=1` parameter and automatically hosts a 4-player match with 3 bots, starting immediately. The `liveuno.html` menu also has a "Play Solo vs Bots" button for the same mode.
 *   **Jumpy** — `jumpy.html` (Doodle Jump-style vertical platformer). See its own section below.
+*   **What Beats Rock?** — `wordbeats.html` (typing quiz). Thirty prompts with hand-drawn SVG icons, three lives, 100 points per correct answer. A correct answer that is also a prompt becomes the next question; otherwise a random unused prompt is chosen. Local best in `wordbeats_best_v1`; signed-in runs submit to `leaderboard_wordbeats` (server-written, bounds in `firebase-functions/score-config.js`). No emoji: every item has an inline monochrome SVG in `ITEM_ICONS`.
 
 All new single-player files disable CSS animations/transitions (`* { transition: none !important; animation: none !important; }`) and reuse the same System 7 window/title-bar patterns as their 2-player counterparts.
 

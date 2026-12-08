@@ -203,6 +203,7 @@ const PAGES = {
     wikipedia: { name: 'Wikipedia', tag: 'Search or read a random article', type: 'info', summary: 'Search the free encyclopedia or open a random article.' },
     wordle: { name: 'Wordle', tag: 'Daily and unlimited five-letter words', type: 'game', summary: 'Guess the five-letter word in six tries, with daily and unlimited modes.' },
     words: { name: 'Words Online', tag: 'Scrabble-style matches, async', type: 'game', summary: 'An asynchronous Scrabble-style match against another ReKindle user.' },
+    wordbeats: { name: 'What Beats Rock?', tag: 'Type what beats the word', type: 'game', summary: 'Name something that beats each prompt and keep all three lives.' },
     wordsearch: { name: 'Word Search', tag: 'Find words in every direction', type: 'game', summary: 'Find hidden words in a letter grid in any direction.' },
     yahtzee: { name: 'Yahtzee', tag: 'Thirteen rounds of dice', type: 'game', summary: 'Roll five dice over thirteen rounds and fill every scoring category.' }
 };

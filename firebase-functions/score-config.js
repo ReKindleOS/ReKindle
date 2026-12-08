@@ -153,6 +153,13 @@ const COLLECTIONS = {
         // farmer run tops out around 13k; a ~25 minute journey can bank ~45k.
         game: 'oregontrail',
         fields: { score: { min: 0, max: 50000, dir: 'higher', rate: 25, base: 5000 } }
+    },
+    leaderboard_wordbeats: {
+        // 100 points per correct answer; a fast human is ~1 answer every 2s
+        // (50 points/second). The 5000 base absorbs the first 50 answers, so
+        // rate 50 only bites on a sustained bot-speed run.
+        game: 'wordbeats',
+        fields: { score: { min: 0, max: 50000, dir: 'higher', rate: 50, base: 5000 } }
     }
 };
 

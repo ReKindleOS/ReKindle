@@ -41,6 +41,7 @@
         texasholdem: '<p>Make the best five-card poker hand to win the pot.</p><ul><li>Each player gets two private cards; five community cards are dealt face-up in stages (flop, turn, river).</li><li>Each round you can check, call, raise, or fold.</li><li>Hand rankings, best to worst: Royal Flush, Straight Flush, Four of a Kind, Full House, Flush, Straight, Three of a Kind, Two Pair, Pair, High Card.</li><li>Win by having the best hand at showdown or by making everyone else fold.</li></ul>',
         uno: '<p>Be the first to get rid of all your cards.</p><ul><li>Play a card matching the top discard by pattern, number, or symbol.</li><li>If you cannot play, you must draw a card.</li><li>Action cards: <b>Skip</b> skips the next player, <b>Reverse</b> changes direction, <b>Draw Two</b> makes the next player draw 2, <b>Wild</b> lets you choose the pattern, and <b>Wild Draw Four</b> does the same and makes the next player draw 4.</li><li>Win the round by playing your last card.</li></ul>',
         wordle: '<p>Guess the hidden word in 6 tries.</p><ul><li>Each guess must be a valid word.</li><li>After each guess the tiles change color: the letter is in the <b>correct spot</b>, in the word but in the <b>wrong spot</b>, or <b>not in the word</b> at all.</li><li>Use the color clues to narrow down the answer.</li></ul>',
+        wordbeats: '<p>Type something that beats the word shown.</p><ul><li>Any answer that is in the game\'s list counts, for example paper or hammer for rock.</li><li>A correct answer scores 100 points and changes the next prompt.</li><li>A wrong answer costs one of your three lives.</li><li>When all three lives are gone the round ends. The best score is kept on this device, and signed-in players also join the global leaderboard.</li></ul>',
         wordsearch: '<p>Find all the hidden words in the letter grid.</p><ul><li>Words can run horizontally, vertically, or diagonally - in either direction.</li><li>Tap the first letter, then the last letter, to select a word.</li><li>Found words are crossed off the word list.</li><li>Find every word to complete the puzzle.</li></ul>',
         yahtzee: '<p>Score the most points by rolling dice combinations over 13 rounds.</p><ul><li>Each turn you may roll the dice up to three times, holding any dice you want to keep between rolls.</li><li>After rolling, choose an empty category on your scorecard to score the roll (e.g. Three of a Kind, Full House, Straight, Yahtzee).</li><li>Each category can only be used once per game - a bad roll may force you to sacrifice a category for zero.</li><li>A <b>Yahtzee</b> is five of a kind and scores 50 points.</li><li>Scoring 63+ in the upper section earns a 35-point bonus.</li></ul>'
     };
@@ -86,6 +87,7 @@
         'sudoku': 'sudoku',
         'texasholdem': 'texasholdem',
         'wordle': 'wordle',
+        'wordbeats': 'wordbeats',
         'wordsearch': 'wordsearch'
     };
 
