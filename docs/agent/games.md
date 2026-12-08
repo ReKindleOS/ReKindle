@@ -20,6 +20,25 @@ Several games already have right-side title-bar controls (e.g. `yahtzee.html` Ne
 2. Include the script tag in the page's `<head>` **with the shared `?v=` cache-buster** (currently `js/gamerules.js?v=3`). Bump that number in every page that includes the script whenever the rules text changes: Pages serves non-HTML assets from the edge for up to 7 days, so an unbumped script keeps showing the old rules.
 3. Optionally add `gamerules.<key>` translations to the locale files.
 
+### Every new page must apply the user's wallpaper (2026-12-08)
+
+`theme.js` *exposes* `window.rekindleApplyWallpaper()` but never calls it, so a
+page that forgets the call renders on the plain `#e5e5e5` desktop while every
+other app shows the user's wallpaper. Add the canonical block before
+`</body>`, next to the page's own script:
+
+```html
+<script>
+    window.addEventListener('load', function () {
+        if (window.rekindleApplyWallpaper) window.rekindleApplyWallpaper();
+    });
+</script>
+```
+
+`krillion.html` shipped without it and showed a flat grey background; the
+helper also performs the first-run dither migration, so skipping it leaves new
+users without a wallpaper too. Do not inline the wallpaper logic into a page.
+
 ### Keeping the rules text accurate
 The `?` modal is user-facing help, so it must match the code, not the other way round. The **2026-10-26 audit** corrected stale entries for Anagrams (flat +10, no timer), Codebreaker (numbers, 10/12 guesses), Strands (tap + Submit, theme shown from the start), Sudoku (no notes feature; Solve fills one cell), Word Search (tap start/end), Uno (pattern suits, not colours), Pool (scratch re-spots; no wrong-ball foul), 2048 (no win state) and Oregon Trail (26 December deadline; Fort Laramie is not the last fort). When a game's rules change, update `RULES`, the matching `help-data.js` guide, and bump `?v=` in both. `scripts/test-compat.js` checks the script tag shape but not the rules prose.
 
