@@ -122,6 +122,121 @@ Errors: `{error:'session_expired'|'bad_request'|'upstream_blocked'|'upstream_tim
 
 ---
 
+## 🐟 Krillion daily dive (krillion.html, 2026-12-08)
+
+[krillion.io](https://krillion.io) is a daily naming game: seven prompts a day,
+one answer each, graded by how rare the answer is. `krillion.html` plays the real
+daily through Krillion's own API, fronted by the `rekindle-krillion` Worker on
+the **ReKindle Social** Cloudflare account (`workers/rekindle-krillion/`).
+
+### The API (undocumented, discovered 2026-12-08)
+
+| Endpoint | Request | Response |
+| :--- | :--- | :--- |
+| `GET https://krillion.io/api/today` | none | `{date, dayNumber, resetsAt, prompts:[{id:"p1", text}]} ` (7 prompts) |
+| `POST https://krillion.io/api/submit` | `{date, promptId, answer, playerId, previewCorrection?}` | `{accepted:true, tier, score, answer}` or `{accepted:false[, correction, checkSpelling, rejectionReason]}` |
+
+- No auth, no cookies, no `runId` needed for guest grading. `runId` is only used
+  by their own `/api/today/complete` scoreboard, which this page **does not call**
+  — without receipts their endpoint stores an unrecorded score, and writing
+  anonymous scores from ReKindle would pollute their "better than X%" stats.
+- The API sends **no `Access-Control-Allow-Origin`**, so the Kindle browser cannot
+  call it directly. Every request goes through the Worker.
+- `robots.txt` has `Disallow: /api/`, which is why the relay is deliberately not
+  a crawler: it fetches `/api/today` once per day (edge-cached 60 s, upstream's
+  own max-age) and one `/api/submit` per guess. Never add the archive, the
+  `?preview=` variant or `/api/answer-popularity` (that endpoint returns the whole
+  answer key with counts) to the relay.
+
+### Scoring and timing constants (from their client bundle)
+
+- Tiers/points: `plankton 10`, `tooclever 15`, `schooler 30`, `rare 60`,
+  `deepcut 85`, `krillion 100`. Max day score `700`.
+- Score bands (results screen): 450+ One in a krillion, 351-449 Deep cut,
+  251-350 Rare, 151-250 Schooler, 0-150 Plankton.
+- `ANSWER_MS = 25000` per prompt; `PREVIEW_MS = 3000` before the fuse. There is
+  **no scheduled reset time sent to the client**: use `date`/`dayNumber` from
+  `/api/today` (their date is America/New_York, `resetsAt` is 05:00 UTC) instead
+  of computing a date locally. `krillion.html` stores its local copy under
+  `rekindle_krillion_v1` and resets when that `date` changes.
+- A round only advances on an accepted answer or when the fuse runs out; rejected
+  guesses can be retried until then (their client does the same). At the bell,
+  Krillion sends the current draft, so `timeUp()` does too.
+
+### The relay (`workers/rekindle-krillion/`)
+
+- **Hosted on the social account on purpose.** This was first written as
+  `functions/api/krillion.js`, but the page costs one Pages Function invocation to
+  open a dive and one per guess, and the main account's 100k/day allowance is
+  shared with every `/api/*` feature (Gutenberg, Reddit, NRL, proxy). The social
+  account has its own 100k/day budget (`usage-limits.md`); if it ever runs dry,
+  only Krillion breaks. Do not move this back to `functions/` to "simplify" it.
+- URL: `https://rekindle-krillion.rekindle-social.workers.dev/?action=today|submit`.
+  It takes the action from the query string, not a path, so a future `/api/krillion`
+  same-origin alias would only be a rewrite. Deploy with
+  `npm run deploy:worker -- rekindle-krillion` (the script reads
+  `~/.cloudflare-social-token`; a **push does not deploy Workers**, so deploy it
+  before merging a client change).
+- CORS allowlist: the four `rekindle.ink` hosts, the three Pages preview hosts and
+  localhost/127.0.0.1 for testing. The Worker sends `Vary: Origin` (never remove
+  it) and `Access-Control-Max-Age: 86400`, which keeps the POST preflight to one
+  extra request per browser per day. Disallowed browser origins get 403 before any
+  fetch; server-to-server calls without an `Origin` header still work but are rate
+  limited on submit.
+- `GET ?action=today` — fixed upstream path, `caches.default` for 60 s, no
+  caller-supplied URL anywhere.
+- `POST ?action=submit` — validates `date` (`YYYY-MM-DD`), `promptId` (`p1`–`p7`),
+  answer length (256) and `playerId` (`^[A-Za-z0-9_-]{4,40}$`), then forwards only
+  `{date, promptId, answer, playerId, previewCorrection:true}`. Response is
+  reduced to `{accepted, tier, score, answer, displayAnswer, correction,
+  checkSpelling, rejectionReason}`; `receipt` is dropped.
+- Per-isolate, per-IP token bucket: 40 burst, one token per 1.5 s, answered as
+  `429 {error:"rate_limited"}` + `Retry-After`. Workers have no shared storage
+  here; a Firebase round-trip per guess would cost more than it saves.
+- 6 s `AbortController` timeout, one retry on 429/5xx, `Access-Control-Max-Age:
+  86400` on preflight (the 2026-10-25 worker-quota preflight rule).
+- Honest `User-Agent: ReKindle/1.0 (+https://rekindle.ink; krillion daily relay)`.
+  Do not spoof a browser to dodge a future Vercel challenge — a blocked relay
+  should fail visibly, not lie.
+- Cloudflare egress **is** accepted by Vercel (verified through the deployed
+  `/api/proxy` and then the live Worker on 2026-12-08), so this does not need the
+  Firebase/Akinator-style relay yet. If Vercel starts blocking AS132892, that is
+  the next fallback.
+
+### Client notes
+
+- `playerId` is a random `rk-<12 chars>` stored in `rekindle_krillion_pid`; the
+  ReKindle uid is never sent. `rekindle_krillion_timed` holds the timed/untimed
+  choice (default timed, i.e. Krillion's real 25 s fuse).
+- The page is deliberately content-height (`height:auto; max-height:90vh;
+  min-height:0` on `.window`) so the short intro/play screens do not leave a
+  full-height empty window on e-ink; `.window-content` scrolls the long results
+  screen. `min-height:0` is required or the flex item's automatic minimum keeps
+  the window taller than the viewport (600x800 check).
+- `renderResult()` hides the answer row and draws a fresh NEXT button in the
+  result card; the round is resumed from `results.length`, never from a saved
+  `roundIndex` (closing the page on a revealed round must not replay a prompt).
+- A submit stops the fuse. `resumeFuse()` restarts it on the **same deadline**
+  after a rejected guess, a correction prompt or a network error; otherwise the
+  clock freezes at 25 s while the deadline keeps running.
+
+### Testing
+
+- `node scripts/test-compat.js` covers the Chromium 75 rules; the page has no
+  flex `gap`, no `min()/max()/clamp()`, no `?.`/`??`, no emoji.
+- `node scripts/test-krillion.js` imports the Worker with a stubbed `fetch` and
+  pins the upstream paths, CORS allowlist, validation, response shape and token
+  bucket. It is hermetic and part of `npm test`; do **not** add a network call.
+- Local end-to-end: `python3 scripts/serve-local.py 8132` and open
+  `http://127.0.0.1:8132/krillion.html` — the Worker allows localhost origins, so
+  the page talks to the deployed relay directly (no local proxy needed). Verified
+  against the live Worker on 2026-12-08 (today, accepted, rejected, typo
+  correction, validation, preflight, 403 origin).
+- Visual checks: `scripts/shot-webkit.sh` at 800x1000 and 600x800, plus
+  `?theme=dark`. WebKit's data store persists localStorage and the service worker
+  across runs, so seed/clear `rekindle_krillion_v1` and use a fresh port after
+  HTML edits or the screenshot shows the previous build.
+
 ## 📚 Project Gutenberg + Standard Ebooks (reader.html, 2026-10-20)
 
 In-app search and reader for Project Gutenberg's ~70,000 books, added as the

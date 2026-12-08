@@ -20,7 +20,7 @@ const SOCIAL = '8d69e380e0c4e0580c47f21d9757c71c';
 
 // Workers that must live in the separate "ReKindle Social" account. Everything
 // else runs in the main account (see docs/agent/usage-limits.md).
-const SOCIAL_WORKERS = new Set(['rekindle-moderate', 'rekindle-translate']);
+const SOCIAL_WORKERS = new Set(['rekindle-moderate', 'rekindle-translate', 'rekindle-krillion']);
 
 const workerDirs = fs.readdirSync(path.join(root, 'workers')).filter(d =>
     fs.existsSync(path.join(root, 'workers', d, 'wrangler.toml'))

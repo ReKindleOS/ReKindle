@@ -296,6 +296,7 @@ five additional Free accounts, see
 | workers.dev subdomain | `rekindle-social` |
 | Moderation Worker | `https://rekindle-moderate.rekindle-social.workers.dev` |
 | Translation Worker | `https://rekindle-translate.rekindle-social.workers.dev` |
+| Krillion relay Worker | `https://rekindle-krillion.rekindle-social.workers.dev` |
 | Client switch | [`js/social-endpoints.js`](../../js/social-endpoints.js) (`?v=1`), with literal fallbacks in the five social pages and `js/reports.js` |
 
 The main account now carries only Pages + Pages Functions (`/api/*`), the reader,
@@ -305,14 +306,26 @@ paying customers have almost the whole 100k/day allowance. The social account ca
 own quota, only socials break (and the client shows the outage message), never the
 main site.
 
+**`rekindle-krillion` moved here on 2026-12-08 for exactly that reason.** The
+Krillion daily (`krillion.html`) costs **1 request to open a dive + 1 per guess**
+(~8–14 per completed dive) because krillion.io grades each answer server-side. As a
+Pages Function it would have spent the shared main-account allowance that Gutenberg,
+Reddit, NRL and `/api/proxy` also draw on. On the social account it has its own
+budget, and exhausting it only breaks the game. Budget it at ~10k requests per 1,000
+completed dives/day.
+
 **Deploy/ops (the token is outside the repo, `~/.cloudflare-social-token`):**
 
 ```bash
 npm run deploy:worker -- rekindle-moderate
 npm run deploy:worker -- rekindle-translate
-# both at once:
+npm run deploy:worker -- rekindle-krillion
+# moderation + translation at once:
 npm run deploy:workers:social
 ```
+
+A push to `main` deploys Pages but **not** this Worker; deploy it separately before
+merging a `krillion.html` change that needs it.
 
 `account_id` is pinned in every `workers/*/wrangler.toml` (social workers to
 `8d69e380e0c4e0580c47f21d9757c71c`, everything else to the main account), so a bare

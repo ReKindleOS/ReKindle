@@ -2424,6 +2424,42 @@ HELP_ARTICLES = HELP_ARTICLES.concat([
         `
     },
     {
+        id: 'krillion',
+        cat: 'games',
+        title: 'Krillion',
+        summary: "Name an answer to Krillion's seven daily prompts, and dive deeper the rarer your pick.",
+        tags: 'krillion daily name answers rarity tiers plankton schooler rare deep cut dive quiz krillion.io',
+        sub: 'Word games',
+        appHref: 'krillion',
+        appName: 'Krillion',
+        related: ['wordle', 'nerdle', 'strands'],
+        body: `
+            <p>Krillion is a daily naming game. Everyone gets the same seven prompts, and each answer is scored by how rare it is: the deeper your answer sinks, the more it scores.</p>
+            <h2>How to play</h2>
+            <ol>
+                <li>Tap <b>Start today's dive</b>. There are seven rounds, one answer per round.</li>
+                <li>Read the prompt, type an answer and tap <b>DIVE</b>.</li>
+                <li>Krillion checks the answer against its own list and grades how rare it is.</li>
+                <li>An accepted answer ends the round. A rejected answer can be retried while the fuse lasts.</li>
+                <li>After seven rounds the dive is scored out of 700.</li>
+            </ol>
+            <h2>Rarity tiers</h2>
+            <table>
+                <tr><td><b>Plankton</b></td><td>10</td><td>The answer everyone blurts out.</td></tr>
+                <tr><td><b>Too Clever</b></td><td>15</td><td>A famously obscure pick that everyone reaches for.</td></tr>
+                <tr><td><b>Schooler</b></td><td>30</td><td>A solid pull.</td></tr>
+                <tr><td><b>Rare</b></td><td>60</td><td>Genuinely uncommon.</td></tr>
+                <tr><td><b>Deep Cut</b></td><td>85</td><td>True obscurity.</td></tr>
+                <tr><td><b>One in a Krillion</b></td><td>100</td><td>The designated gem of the day.</td></tr>
+            </table>
+            <h2>Timer and rules</h2>
+            <p>Krillion's own rules give each prompt a 25-second fuse. The intro screen has an untimed option, which is friendlier on an e-ink keyboard; turn it back on to play the real thing. A round that runs out with no accepted answer scores zero.</p>
+            <h2>Credits and scoring</h2>
+            <p>Prompts, accepted answers and rarity grades come from <a href="https://krillion.io" target="_blank" rel="noopener">krillion.io</a>, a daily game made by kp. This page is an unofficial ReKindle front end: it asks Krillion's API to grade your answers, does not send your ReKindle account, and keeps its own copy of only today's prompts and your local progress.</p>
+            <div class="note"><b>One dive a day.</b> A new dive unlocks once a day on Krillion's own schedule. Progress is saved on this device, so you can close the page and come back to the same round later that day.</div>
+        `
+    },
+    {
         id: 'spellbound',
         cat: 'games',
         title: 'Spelling Bee',

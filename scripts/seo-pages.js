@@ -116,6 +116,7 @@ const PAGES = {
     'index_old': { name: 'ReKindle', tag: 'Classic dashboard layout', type: 'system', desc: 'The previous ReKindle dashboard layout.', noindex: true },
     interactive: { name: 'Interactive Reader', tag: 'Play interactive fiction', type: 'reading', summary: 'Play parser-based interactive fiction from the Interactive Fiction Database.' },
     jigsaw: { name: 'Jigsaw', tag: 'Tile-swapping picture puzzle', type: 'game', summary: 'Rebuild an image by swapping tiles, with a peek at the target.' },
+    krillion: { name: 'Krillion', tag: 'Name the rarest answer you can', type: 'game', summary: "Name an answer to each of Krillion's seven daily prompts, and dive deeper the rarer your pick." },
     journal: { name: 'Journal', tag: 'Mood and reflection diary', type: 'health', summary: 'Daily mood and reflection entries with a calendar, trends and statistics.' },
     jumpy: { name: 'Jumpy', tag: 'Bounce up the platforms', type: 'game', summary: 'Bounce upward on platforms, dodging gaps and moving ledges.' },
     kindle: { name: 'ReKindle on Kindle', tag: 'Setup guide and launcher', type: 'info', desc: 'How to install ReKindle on a Kindle: the fullscreen launcher, KPM packages and the browser setup steps.' },

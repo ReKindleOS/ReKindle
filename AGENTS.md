@@ -29,7 +29,7 @@ Only this file is injected automatically. The docs below are **not** in the agen
 | [games.md](docs/agent/games.md) | Any game page, `js/gamerules.js`, canvas sizing |
 | [performance.md](docs/agent/performance.md) | Slow-device / e-ink optimisation: load path + caching, containment, dirty-flag rendering, feed pagination, rect caching, `commentCount` |
 | [moderation-reports.md](docs/agent/moderation-reports.md) | `js/reports.js`, report buttons, `/reports` data model, owner-only console |
-| [integrations.md](docs/agent/integrations.md) | Akinator, NRL scores, comics / Internet Archive, Gutenberg / Standard Ebooks (Reader tabs), Reddit relay |
+| [integrations.md](docs/agent/integrations.md) | Akinator, Krillion daily, NRL scores, comics / Internet Archive, Gutenberg / Standard Ebooks (Reader tabs), Reddit relay |
 | [avatars.md](docs/agent/avatars.md) | `drawAvatar()`, `user_cards`, pixel-art avatars, grayscale values, ReKindle+ gradient gate |
 | [pixel-art.md](docs/agent/pixel-art.md) | `pixel.html` data loading, KindleChat gallery/`art_index` |
 | [display-names.md](docs/agent/display-names.md) | Usernames vs display names, case, handle lookups |

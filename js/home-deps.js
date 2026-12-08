@@ -2136,6 +2136,12 @@ const APPS = [
         icon: '<path d="M5 22 L8 12 L16 7 L25 12 L28 22 L21 27 H11 Z" fill="white" stroke="black" stroke-width="2" stroke-linejoin="round"/><path d="M10 20 L14 16 M20 17 L24 21" stroke="black" stroke-width="1.5"/>'
     },
     {
+        id: 'krillion',
+        name: 'Krillion',
+        cat: 'games',
+        icon: '<path d="M16 3v17" fill="none" stroke="black" stroke-width="2.2"/><path d="M8 13l8 8 8-8" fill="none" stroke="black" stroke-width="2.2"/><circle cx="16" cy="28" r="2" fill="black" stroke="none"/>'
+    },
+    {
         id: 'wordle',
         name: 'Wordle',
         cat: 'games',
