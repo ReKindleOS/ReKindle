@@ -468,8 +468,8 @@ The Messages tab can now show the conversation list beside the open thread:
 - Above it, `openMessagesView` **keeps** the open thread (`#chat-view` stays `display:flex`) and
   `openDmThread` keeps `#messages-view.active`, so the list remains in the left pane.
 - Split-only chrome: `#dm-back-btn` and `.dm-toolbar-title` are hidden (`Back` is meaningless when the
-  list is visible), `.dm-new-btn` goes full width, and `.dm-row.active` (gray background + 4px inset
-  bar) marks the open conversation via `markActiveDmRow()`.
+  list is visible), the two `.dm-new-btn` actions stack full width (see the 2026-12-09 note below), and
+  `.dm-row.active` (gray background + 4px inset bar) marks the open conversation via `markActiveDmRow()`.
 - `renderDmInbox()` saves/restores `#dm-list.scrollTop`: in split mode the inbox listener re-renders the
   list on every thread update, which would otherwise jump the sidebar to the top.
 - The placeholder uses `data-i18n="kindlechat.dm.select_conversation"`; the key is in `locales/en.json`
@@ -487,6 +487,43 @@ avatars: first render `CANVAS,CANVAS` with 2 cache entries, an immediate `render
 **Testing gotcha:** forcing `#app-layout { display:flex !important }` in a test/stub (e.g. to counter the
 guest-mode `display:none`) silently overrides the split grid and stacks the panes — hide the guest overlay
 and reset `style.display` instead.
+
+#### Sidebar action buttons must stack (2026-12-09)
+
+**Symptom:** in the split layout the sidebar showed `Find User` and `New Message` squeezed side by side.
+`New Message` wrapped to two lines, the two buttons had different heights, and their `2px 2px 0` hard
+shadows ran into each other, so the pair looked like one doubled-border, clipped control.
+
+**Cause:** the 2026-10-21 split rules hid the toolbar title and set `.dm-new-btn { width: 100% }` but left
+`.dm-toolbar` as a flex **row**. Two 100%-basis items shrink to ~104px each inside the 230px sidebar
+(`216px` after padding), which is narrower than the `New Message` label, and `justify-content:
+space-between` with no gutter leaves the shadows touching.
+
+**Fix (`kindlechat.html`, split rules only):**
+
+```css
+#app-layout.dm-split .dm-toolbar {
+    padding: 6px;
+    flex-direction: column;
+    align-items: stretch;
+}
+#app-layout.dm-split .dm-new-btn {
+    width: 100%;
+    min-height: 48px;
+}
+#app-layout.dm-split .dm-new-btn + .dm-new-btn {
+    margin-top: 8px; /* Chromium 75 has no flex gap */
+}
+```
+
+Both labels get a full 216px row, stay on one line in every locale (`New Message`, `Neue Nachricht`,
+`新しいメッセージ`), and meet the 48px touch target. The single-pane toolbar below the 600px breakpoint
+is unchanged (title + both buttons still share one row).
+
+**Verification (WebKit harness):** 1200×1000 and 800×1000 with `dm-split` forced, 600×800 single-pane.
+**Harness cache gotcha:** a previous capture leaves the service worker/WebKit data store holding the old
+`kindlechat` HTML, so a re-capture can silently show the pre-fix layout — load `kindlechat.html?dmfix=1`
+(or another unique query) after editing.
 
 ## Late auth restore must replace the guest screen (2026-10-24)
 
